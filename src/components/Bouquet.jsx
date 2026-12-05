@@ -116,6 +116,22 @@ const TONES = [0, -0.07, 0.07, -0.04, 0.05]
 const FILLERS = [[52, 98], [186, 92], [122, 48]]
 const TIE = [120, 214] // chỗ các cuống tụ lại
 
+// Một cành hoa đơn (cho hoa bán lẻ theo cành), cùng bộ nét vẽ với bó hoa.
+export function Stem({ color = '#d9506f', flowers = '', className = '' }) {
+  const [kind] = bloomKinds(flowers)
+
+  return (
+    <svg className={`bouquet ${className}`} viewBox="40 20 160 252" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      <path d="M120 104Q112 190 122 286" fill="none" stroke="#2f6b45" strokeWidth="5" strokeLinecap="round" />
+      <path d={LEAF} fill="#3d8355" transform="translate(117 214) rotate(-58) scale(1.15)" />
+      <path d={LEAF} fill="#2f6b45" transform="translate(119 178) rotate(52) scale(0.95)" />
+      <g transform="translate(120 96) scale(2.3)">
+        <Bloom kind={kind} color={color} />
+      </g>
+    </svg>
+  )
+}
+
 export default function Bouquet({ color = '#d9506f', flowers = '', kinds, seed = 0, grow = false, className = '' }) {
   const list = kinds ?? bloomKinds(flowers)
   const layout = LAYOUTS[Math.abs(seed) % LAYOUTS.length]

@@ -19,6 +19,7 @@ export default function Footer() {
           <h2 className="site-footer__title">Khám phá</h2>
           <ul>
             <li><Link to="/products">Sản phẩm</Link></li>
+            <li><Link to="/bang-gia">Bảng giá hôm nay</Link></li>
             <li><Link to="/order">Đặt hoa online</Link></li>
             <li><Link to="/about-us">Về Sắc Hoa</Link></li>
             {isAdmin && <li><Link to="/admin">Trang quản lý</Link></li>}

@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
+import { installVietnameseValidation } from './utils/vietnameseValidation.js'
+
+installVietnameseValidation()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

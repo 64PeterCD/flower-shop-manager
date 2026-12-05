@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { shop } from '../data/shop.js'
 import useAuth from '../hooks/useAuth.js'
 import BrandMark from './BrandMark.jsx'
@@ -7,8 +8,11 @@ import './Layout.css'
 
 const ADMIN_MENU = [
   { to: '/admin', label: 'Tổng quan', end: true },
+  { to: '/admin/imports/new', label: 'Nhập hoa' },
+  { to: '/admin/imports', label: 'Phiếu nhập', end: true },
+  { to: '/admin/products', label: 'Giá & kho' },
   { to: '/admin/orders', label: 'Đơn hàng' },
-  { to: '/admin/products', label: 'Sản phẩm & kho' },
+  { to: '/bang-gia', label: 'Bảng giá cho khách' },
 ]
 
 // Khung của khu quản lý (/admin/...): thanh bên + nội dung từng trang con.
@@ -16,6 +20,14 @@ const ADMIN_MENU = [
 // đăng xuất ở đây thì RequireAdmin tự chuyển sang /login.
 export default function AdminLayout() {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const nav = useRef(null)
+
+  // Điện thoại: dải tab vuốt ngang, nên kéo tab đang mở vào giữa tầm nhìn.
+  useEffect(() => {
+    const active = nav.current?.querySelector('a.active')
+    if (active) nav.current.scrollLeft = active.offsetLeft - (nav.current.clientWidth - active.offsetWidth) / 2
+  }, [pathname])
 
   return (
     <div className="admin">
@@ -26,7 +38,7 @@ export default function AdminLayout() {
           {shop.name}
         </Link>
         <p className="admin__label">Quản lý shop</p>
-        <nav aria-label="Menu quản lý">
+        <nav ref={nav} aria-label="Menu quản lý">
           {ADMIN_MENU.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               {item.label}
@@ -34,11 +46,10 @@ export default function AdminLayout() {
           ))}
         </nav>
         <div className="admin__user">
-          Đăng nhập: {user.email}
-          <br />
+          <span className="admin__email">Đăng nhập: {user.email}</span>
           <button type="button" onClick={logout}>Đăng xuất</button>
         </div>
-        <Link to="/" className="admin__back">← Về trang web</Link>
+        <Link to="/" className="admin__back">← Trang web</Link>
       </aside>
       <div className="admin__content">
         <Outlet />

@@ -15,6 +15,9 @@ export const shop = {
 // Tồn kho từ mức này trở xuống được coi là "sắp hết".
 export const LOW_STOCK = 5
 
+// Đơn vị bán (khớp ShopRules.Units ở API).
+export const UNITS = ['cành', 'bó', 'giỏ', 'hộp', 'kệ', 'chậu']
+
 // Trạng thái đơn: khóa là giá trị API trả về (enum OrderStatus), giá trị là nhãn hiển thị.
 export const orderStatusLabels = {
   New: 'Mới',

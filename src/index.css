@@ -376,6 +376,76 @@ button {
   color: var(--ink-muted);
 }
 
+/* ---------- Ô nhập tiền và ngày ---------- */
+.money,
+.date-field {
+  position: relative;
+  display: block;
+}
+
+.field .money input {
+  padding-right: 32px;
+}
+
+.money__unit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.field .date-field input[type='text'] {
+  padding-right: 52px;
+}
+
+.date-field__button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  color: var(--leaf-800);
+  background: none;
+  cursor: pointer;
+}
+
+/* chỉ mượn bảng lịch của trình duyệt, ô này không hiện */
+.field .date-field .date-field__picker {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: var(--leaf-900);
+  background: var(--leaf-100);
+}
+
 /* ---------- Tôn trọng người dùng giảm chuyển động ---------- */
 @media (prefers-reduced-motion: reduce) {
   html {

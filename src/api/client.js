@@ -5,9 +5,10 @@ import { clearAuth, loadAuth } from '../utils/authStorage.js'
 export const AUTH_EXPIRED_EVENT = 'sachoa:auth-expired'
 
 // Một "instance" Axios dùng chung: mọi request tự ghép baseURL và header JSON.
+// Mặc định API nằm cùng máy với trang web (cổng 5080), nên mở trang bằng IP mạng nội bộ trên điện thoại vẫn gọi đúng.
 // Đổi địa chỉ API bằng biến môi trường VITE_API_URL (xem .env.example).
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5080/api',
+  baseURL: import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:5080/api`,
   headers: { 'Content-Type': 'application/json' },
   timeout: 10000,
 })

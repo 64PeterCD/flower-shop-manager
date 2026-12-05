@@ -4,6 +4,12 @@ Bài thực hành môn Lập trình web (INT1334). Đề tài cuối môn: **qu�
 
 Công nghệ: **React 19 + Vite + React Router 8 + Axios** (JavaScript). Dữ liệu sản phẩm, danh mục, đơn hàng, người dùng lấy từ API ASP.NET Core ở project `flower-shop-api` (lab 2, lab 3); thông tin tĩnh của shop nằm ở `src/data/shop.js`.
 
+## Dùng trong shop
+
+- **Chủ shop** đăng nhập (tài khoản có email trong `Auth:AdminEmails` của API). Khi hoa về, vào **Nhập hoa**: chọn loại hoa, gõ số lượng, giá nhập, giá bán (có công cụ "mua theo bó" và gợi ý giá theo % lãi), lưu phiếu.
+- **Khách và nhân viên** mở **Bảng giá** (`/bang-gia`), không cần đăng nhập, chỉ thấy giá bán. Nút **Cho khách xem** bỏ hết nút phụ, chữ to, vào toàn màn hình.
+- Dùng bằng điện thoại cùng Wi-Fi: API chạy `dotnet run --launch-profile lan`, trang chạy `npm run dev:lan`, mở `http://<IP-của-máy>:3000`.
+
 ## Chạy project
 
 Cần Node.js ≥ 20.19 (yêu cầu của Vite 8) và **back-end `flower-shop-api` đang chạy** ở `http://localhost:5080` (xem README của project đó). Nếu API ở địa chỉ khác, sao chép `.env.example` thành `.env` và sửa `VITE_API_URL`.
@@ -58,11 +64,15 @@ Luồng: **form → kiểm tra dữ liệu → API lưu / truy vấn user trong 
 | `/products/:productId` | Chi tiết sản phẩm | `src/pages/ProductDetail.jsx` |
 | `/order` | Đặt hoa online (form, `?product=` chọn sẵn sản phẩm) | `src/pages/Order.jsx` |
 | `/contact` | Liên hệ | `src/pages/Contact.jsx` |
+| `/bang-gia` | Bảng giá cho khách / nhân viên (`?khach=1` chế độ cho khách xem) | `src/pages/PriceMenu.jsx` |
 | `/login` | Đăng nhập | `src/pages/Login.jsx` |
 | `/register` | Đăng ký | `src/pages/Register.jsx` |
 | `/admin` | Quản lý: tổng quan (chỉ Admin) | `src/pages/admin/Dashboard.jsx` |
 | `/admin/orders` | Quản lý: đơn hàng (chỉ Admin) | `src/pages/admin/AdminOrders.jsx` |
-| `/admin/products` | Quản lý: sản phẩm & tồn kho (chỉ Admin) | `src/pages/admin/AdminProducts.jsx` |
+| `/admin/imports/new` | Nhập hoa (chỉ Admin; `?them=<id>` chọn sẵn) | `src/pages/admin/ImportNew.jsx` |
+| `/admin/imports` | Phiếu nhập, hủy phiếu nhầm (chỉ Admin) | `src/pages/admin/ImportHistory.jsx` |
+| `/admin/products` | Giá & kho: giá nhập, giá bán, lãi (chỉ Admin) | `src/pages/admin/AdminProducts.jsx` |
+| `/admin/products/:productId/prices` | Lịch sử giá một mặt hàng (chỉ Admin) | `src/pages/admin/PriceHistory.jsx` |
 | `*` | 404 | `src/pages/NotFound.jsx` |
 
 Bảng định tuyến nằm ở `src/App.jsx`; `BrowserRouter` được bọc ở `src/main.jsx`. Menu dùng `<NavLink>` (tự thêm class `active`), vào thẳng URL vẫn hiển thị đúng trang vì Vite dev server / preview tự trả `index.html` cho mọi đường dẫn.
@@ -87,5 +97,6 @@ src/
 
 ## Chưa có
 
+- Ghi nhận bán tại quầy; đưa lên hosting để dùng ngoài Wi-Fi của shop.
 - Quên / đổi mật khẩu, xác minh email, trang "đơn của tôi" cho khách.
 - Form Liên hệ chỉ hiện xác nhận, chưa có endpoint để gửi đi.

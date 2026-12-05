@@ -9,6 +9,7 @@ const MENU = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/about-us', label: 'Giới thiệu' },
   { to: '/products', label: 'Sản phẩm' },
+  { to: '/bang-gia', label: 'Bảng giá' },
   { to: '/contact', label: 'Liên hệ' },
 ]
 

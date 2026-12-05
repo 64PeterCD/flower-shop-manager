@@ -4,22 +4,20 @@ import { getErrorMessage } from '../api/client.js'
 import { createOrder } from '../api/orders.js'
 import { getProducts } from '../api/products.js'
 import ApiState from '../components/ApiState.jsx'
-import Bouquet from '../components/Bouquet.jsx'
+import DateField from '../components/DateField.jsx'
 import Field from '../components/Field.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import ProductArt from '../components/ProductArt.jsx'
 import { deliverySlots } from '../data/shop.js'
 import useApi from '../hooks/useApi.js'
 import usePageTitle from '../hooks/usePageTitle.js'
 import { focusFirstInvalid } from '../utils/focus.js'
-import { formatDate, formatPrice } from '../utils/format.js'
+import { formatDate, formatPrice, isoFromVn, todayIso } from '../utils/format.js'
 import './Pages.css'
 
 const PHONE_PATTERN = /^(0|\+84)\d{9}$/
 const MESSAGE_MAX = 500
 const FIELD_ORDER = ['customer', 'phone', 'address', 'productId', 'quantity', 'date', 'slot']
-
-// "YYYY-MM-DD" theo giờ máy (toISOString sẽ lệch múi giờ)
-const today = () => new Date().toLocaleDateString('sv-SE')
 
 function validate(form, product) {
   const errors = {}
@@ -30,8 +28,9 @@ function validate(form, product) {
   const qty = Number(form.quantity)
   if (!Number.isInteger(qty) || qty < 1) errors.quantity = 'Số lượng tối thiểu là 1.'
   else if (product && qty > product.stock) errors.quantity = `Shop chỉ còn ${product.stock} sản phẩm này.`
-  if (!form.date) errors.date = 'Vui lòng chọn ngày giao.'
-  else if (form.date < today()) errors.date = 'Ngày giao không được ở quá khứ.'
+  const day = isoFromVn(form.date)
+  if (!day) errors.date = 'Nhập ngày giao dạng dd/mm/yyyy.'
+  else if (day < todayIso()) errors.date = 'Ngày giao không được ở quá khứ.'
   if (!form.slot) errors.slot = 'Vui lòng chọn khung giờ.'
   return errors
 }
@@ -85,7 +84,7 @@ export default function Order() {
         customerName: form.customer.trim(),
         phone: form.phone.trim(),
         address: form.address.trim(),
-        deliveryDate: form.date,
+        deliveryDate: isoFromVn(form.date),
         deliverySlot: form.slot,
         message: form.message.trim() || null,
         items: [{ productId: Number(form.productId), quantity: Number(form.quantity) }],
@@ -157,19 +156,19 @@ export default function Order() {
                     <option value="">Chọn sản phẩm</option>
                     {products.map((item) => (
                       <option key={item.id} value={item.id} disabled={item.stock === 0}>
-                        {item.name} ({formatPrice(item.price)})
+                        {item.name} ({formatPrice(item.price)}/{item.unit})
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field id="quantity" label="Số lượng" error={errors.quantity}>
+                <Field id="quantity" label={product ? `Số lượng (${product.unit})` : 'Số lượng'} error={errors.quantity}>
                   <input id="quantity" name="quantity" type="number" min="1" value={form.quantity} onChange={handleChange} />
                 </Field>
               </div>
 
               <div className="form__row">
                 <Field id="date" label="Ngày giao" error={errors.date}>
-                  <input id="date" name="date" type="date" min={today()} value={form.date} onChange={handleChange} />
+                  <DateField id="date" value={form.date} min={todayIso()} onChange={(date) => setForm((current) => ({ ...current, date }))} />
                 </Field>
                 <Field id="slot" label="Khung giờ giao" error={errors.slot}>
                   <select id="slot" name="slot" value={form.slot} onChange={handleChange}>
@@ -198,12 +197,12 @@ export default function Order() {
                 {product ? (
                   <>
                     <div className="order__preview" style={{ '--tone': product.petalColor }}>
-                      <Bouquet color={product.petalColor} flowers={product.flowers} seed={product.id} />
+                      <ProductArt product={product} />
                     </div>
                     <p className="order__name">{product.name}</p>
                     <p className="muted">{product.flowers}</p>
                     <p className="order__line">
-                      {formatPrice(product.price)} × {Number(form.quantity) || 0}
+                      {formatPrice(product.price)}/{product.unit} × {Number(form.quantity) || 0}
                     </p>
                     <p className="order__total">{formatPrice(total)}</p>
                     <p className="muted order__note">Chưa gồm phí giao hàng; shop báo khi xác nhận.</p>

@@ -24,6 +24,7 @@ const TONE_KINDS = {
 }
 
 const CATEGORY_KINDS = {
+  'hoa-canh': ['tulip', 'daisy', 'rose'],
   'hoa-bo': ['rose', 'tulip'],
   'gio-hop': ['hydrangea', 'daisy'],
   'khai-truong': ['sunflower', 'rose'],
@@ -106,8 +107,8 @@ export default function Home() {
               <Link to={toneLink} className="btn btn--primary">
                 {toneAction}
               </Link>
-              <Link to="/order" className="btn btn--outline">
-                Đặt hoa ngay
+              <Link to="/bang-gia" className="btn btn--outline">
+                Xem bảng giá
               </Link>
             </div>
           </div>

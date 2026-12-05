@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router'
 import { getProduct, getProducts } from '../api/products.js'
 import ApiState from '../components/ApiState.jsx'
-import Bouquet from '../components/Bouquet.jsx'
 import Icon from '../components/Icon.jsx'
+import ProductArt from '../components/ProductArt.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { LOW_STOCK } from '../data/shop.js'
@@ -64,14 +64,14 @@ export default function ProductDetail() {
           <div className="detail">
             <div className="detail__stage" style={{ '--tone': product.petalColor }}>
               <div className="detail__window">
-                <Bouquet color={product.petalColor} flowers={product.flowers} seed={product.id} className="detail__bouquet" />
+                <ProductArt product={product} className="detail__bouquet" />
               </div>
             </div>
 
             <div className="detail__info">
               <h1>{product.name}</h1>
               <p>
-                <span className="price-tag price-tag--lg">{formatPrice(product.price)}</span>
+                <span className="price-tag price-tag--lg">{formatPrice(product.price)}/{product.unit}</span>
               </p>
               <p className="detail__desc">{product.description}</p>
 
@@ -81,7 +81,7 @@ export default function ProductDetail() {
                   <dt>Tình trạng</dt>
                   <dd>
                     <StatusBadge label={stockLabel} />
-                    {product.stock > 0 && product.stock <= LOW_STOCK && <span className="detail__stock"> Chỉ còn {product.stock} bó</span>}
+                    {product.stock > 0 && product.stock <= LOW_STOCK && <span className="detail__stock"> Chỉ còn {product.stock} {product.unit}</span>}
                   </dd>
                 </div>
                 <div><dt>Giao hàng</dt><dd>Chọn khung giờ khi đặt; nội thành giao trong 2 giờ.</dd></div>

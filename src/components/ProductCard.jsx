@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import { LOW_STOCK } from '../data/shop.js'
 import { formatPrice } from '../utils/format.js'
-import Bouquet from './Bouquet.jsx'
 import Icon from './Icon.jsx'
+import ProductArt from './ProductArt.jsx'
 import './Cards.css'
 
 export default function ProductCard({ product }) {
@@ -14,7 +14,7 @@ export default function ProductCard({ product }) {
     <article className="product-card">
       {/* Khung ảnh chỉ là lối tắt cho chuột; bàn phím và trình đọc màn hình dùng liên kết ở tên sản phẩm */}
       <Link to={detail} className="product-card__frame" style={{ '--tone': product.petalColor }} tabIndex={-1} aria-hidden="true">
-        <Bouquet color={product.petalColor} flowers={product.flowers} seed={product.id} />
+        <ProductArt product={product} />
         {soldOut && <span className="product-card__badge">Hết hàng</span>}
       </Link>
 
@@ -24,7 +24,7 @@ export default function ProductCard({ product }) {
           <Link to={detail}>{product.name}</Link>
         </h3>
         <div className="product-card__foot">
-          <span className="price-tag">{formatPrice(product.price)}</span>
+          <span className="price-tag">{formatPrice(product.price)}/{product.unit}</span>
           {low && <span className="product-card__low">Chỉ còn {product.stock}</span>}
         </div>
         {soldOut ? (

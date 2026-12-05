@@ -1,0 +1,248 @@
+/* ---------- Bảng giá đưa cho khách: đọc như một tờ menu ---------- */
+.price-menu {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.menu-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) clamp(16px, 4vw, 32px);
+  color: #fff;
+  background: var(--leaf-900);
+}
+
+.menu-head :focus-visible {
+  outline-color: #fff;
+}
+
+.menu-head__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.menu-head__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #dfeadf;
+}
+
+.menu-head__link:hover {
+  color: #fff;
+}
+
+.menu-head__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid #dfeadf;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu-head__button:hover {
+  color: var(--leaf-900);
+  background: #dfeadf;
+}
+
+.menu {
+  max-width: 860px;
+  margin-inline: auto;
+  padding: var(--space-6) clamp(16px, 4vw, 32px) var(--space-8);
+}
+
+.menu h1 {
+  margin-bottom: var(--space-2);
+  font-size: var(--step-3);
+}
+
+.menu__date {
+  color: var(--ink-muted);
+}
+
+.menu__tools {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.menu-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1.5px solid var(--field-border);
+  border-radius: 999px;
+  color: var(--ink-muted);
+  background: #fff;
+}
+
+.menu-search:focus-within {
+  border-color: var(--leaf-700);
+  outline: 3px solid var(--leaf-200);
+}
+
+.menu-search input {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+}
+
+.menu-search input:focus {
+  outline: none;
+}
+
+.menu-group h2 {
+  margin: var(--space-6) 0 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--leaf-900);
+  font-size: var(--step-2);
+}
+
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.price-row__art {
+  flex: none;
+  width: 48px;
+  height: 64px;
+}
+
+.price-row__art .bouquet {
+  width: 100%;
+  height: 100%;
+}
+
+.price-row__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.price-row__name {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1.25;
+}
+
+.price-row__flowers {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+/* dòng chấm nối tên với giá, như menu in */
+.price-row__leader {
+  flex: 1;
+  min-width: 12px;
+  margin-top: 10px;
+  border-bottom: 2px dotted var(--field-border);
+  opacity: 0.55;
+}
+
+.price-row__price {
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.price-row__price small {
+  margin-left: 2px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.price-row--out .price-row__art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.price-row--out .price-row__price {
+  color: var(--ink-muted);
+}
+
+.price-row__out {
+  color: #8a4b00;
+}
+
+/* Chế độ đưa cho khách: chữ và hình to hơn */
+.price-menu--show .menu {
+  max-width: 960px;
+}
+
+.price-menu--show .price-row__art {
+  width: 64px;
+  height: 84px;
+}
+
+.price-menu--show .price-row__name {
+  font-size: 1.5rem;
+}
+
+.price-menu--show .price-row__price {
+  font-size: 1.75rem;
+}
+
+@media (max-width: 520px) {
+  .price-row__leader {
+    display: none;
+  }
+
+  .price-row__info {
+    flex: 1;
+  }
+
+  .price-row__price {
+    font-size: 1.15rem;
+    text-align: right;
+  }
+
+  .price-menu--show .price-row__name {
+    font-size: 1.25rem;
+  }
+
+  .price-menu--show .price-row__price {
+    font-size: 1.3rem;
+  }
+
+  .menu-head .brand {
+    font-size: 1.25rem;
+  }
+}
+
+/* điện thoại hẹp: giữ logo, bớt chữ tên shop để nút không bị chen */
+@media (max-width: 430px) {
+  .menu-head__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}

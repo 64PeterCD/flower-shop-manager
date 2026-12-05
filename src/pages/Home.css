@@ -210,6 +210,11 @@
   grid-column: span 7;
 }
 
+.block:nth-child(5) {
+  grid-column: span 12;
+  min-height: 240px;
+}
+
 .block__text {
   position: relative;
   z-index: 1;

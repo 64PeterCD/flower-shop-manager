@@ -9,6 +9,7 @@ const TONES = {
   'Còn hàng': 'ok',
   'Sắp hết': 'warn',
   'Hết hàng': 'bad',
+  'Đang ẩn': 'info',
 }
 
 export default function StatusBadge({ label }) {
