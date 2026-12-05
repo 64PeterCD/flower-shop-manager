@@ -91,6 +91,105 @@ const PATHS = {
       <path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" />
     </>
   ),
+  bag: (
+    <>
+      <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" />
+      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  chat: (
+    <>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M10 11v6M14 11v6" />
+      <path d="M6 7l1 13h10l1-13M9 7V4h6v3" />
+    </>
+  ),
+  store: (
+    <>
+      <path d="M4 10v10h16V10" />
+      <path d="M3 10l2-6h14l2 6c0 1.7-1.3 2.5-3 2.5S15 11.7 15 10c0 1.7-1.3 2.5-3 2.5S9 11.7 9 10c0 1.7-1.3 2.5-3 2.5S3 11.7 3 10z" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
+  list: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M3 12V4h8l10 10-8 8z" />
+      <circle cx="7.5" cy="8.5" r="1.5" />
+    </>
+  ),
+  flower: (
+    <>
+      <circle cx="12" cy="4.8" r="2.4" />
+      <circle cx="15.2" cy="8" r="2.4" />
+      <circle cx="12" cy="11.2" r="2.4" />
+      <circle cx="8.8" cy="8" r="2.4" />
+      <circle cx="12" cy="8" r="1.2" />
+      <path d="M12 13.6V22M12 18.5c-1-1.8-2.6-2.6-4.5-2.5.3 1.9 1.9 2.9 4.5 2.5" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M14 4h5v16h-5" />
+      <path d="M10 8l-4 4 4 4M6 12h10" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  back: <path d="M19 12H5M11 18l-6-6 6-6" />,
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
+      <path d="M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16" />
+      <path d="M20 20v-4h-4" />
+    </>
+  ),
+  wifiOff: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.4A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.2-2.6M10.7 6a15 15 0 0 1 11.3 3.5" />
+      <circle cx="12" cy="20" r="0.8" />
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 24, className = '' }) {

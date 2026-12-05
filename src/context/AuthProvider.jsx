@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getMe, login as loginRequest, register as registerRequest } from '../api/auth.js'
+import * as authApi from '../api/auth.js'
 import { AUTH_EXPIRED_EVENT } from '../api/client.js'
 import { AUTH_KEY, clearAuth, loadAuth, saveAuth } from '../utils/authStorage.js'
 import { AuthContext } from './AuthContext.js'
 
-// Giữ trạng thái đăng nhập cho cả ứng dụng. Nguồn dữ liệu gốc là localStorage (xem utils/authStorage.js),
-// state React chỉ là bản sao để giao diện tự vẽ lại khi đăng nhập / đăng xuất.
+// Phiên đăng nhập của chủ shop. Nguồn gốc là localStorage (utils/authStorage.js), state React chỉ là bản sao để giao diện vẽ lại.
+// Token sống 90 ngày; mỗi lần mở app, GET /api/auth/me gia hạn khi token còn dưới 30 ngày.
 export default function AuthProvider({ children }) {
-  // Đọc localStorage ngay ở lần render đầu: tải lại trang vẫn thấy mình đã đăng nhập, không bị "nháy" sang trạng thái khách.
   const [auth, setAuth] = useState(loadAuth)
 
   const logout = useCallback(() => {
@@ -15,28 +14,35 @@ export default function AuthProvider({ children }) {
     setAuth(null)
   }, [])
 
-  // Mở lại trang: hỏi server xem token còn hợp lệ không và lấy vai trò mới nhất.
-  // Token hết hạn / sai thì request trả 401 và interceptor của Axios phát sự kiện đăng xuất (xem hiệu ứng bên dưới).
+  const startSession = useCallback((response) => {
+    const next = { token: response.token, expiresAt: response.expiresAt, user: response.user }
+    saveAuth(next)
+    setAuth(next)
+    return response.user
+  }, [])
+
+  // Mở app: hỏi server token còn dùng được không, lấy tên mới nhất, nhận token gia hạn nếu có.
   useEffect(() => {
     const saved = loadAuth()
     if (!saved) return undefined
 
     let ignore = false
-    getMe()
-      .then((user) => {
+    authApi
+      .getMe()
+      .then((me) => {
         const current = loadAuth()
         if (ignore || !current || current.token !== saved.token) return // đã đăng xuất / đăng nhập lại trong lúc chờ
-        const next = { ...current, user }
+        const next = me.token ? { token: me.token, expiresAt: me.expiresAt, user: me.user } : { ...current, user: me.user }
         saveAuth(next)
         setAuth(next)
       })
-      .catch(() => {}) // lỗi mạng: giữ nguyên phiên, thử lại ở lần gọi API sau
+      .catch(() => {}) // lỗi mạng: giữ nguyên phiên; token bị thu hồi thì interceptor đã phát sự kiện đăng xuất
     return () => {
       ignore = true
     }
   }, [])
 
-  // Đồng bộ: server báo hết phiên, hoặc người dùng đăng nhập / đăng xuất ở tab khác.
+  // Đồng bộ: server báo hết phiên, hoặc đăng nhập / đăng xuất ở tab khác.
   useEffect(() => {
     const onExpired = () => setAuth(null)
     const onStorage = (event) => {
@@ -50,42 +56,28 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
-  // Tự đăng xuất đúng lúc token hết hạn khi người dùng vẫn mở trang.
-  const expiresAt = auth?.expiresAt
-  useEffect(() => {
-    if (!expiresAt) return undefined
-    const timer = setTimeout(logout, Math.max(new Date(expiresAt) - Date.now(), 0))
-    return () => clearTimeout(timer)
-  }, [expiresAt, logout])
+  const login = useCallback(async (phone, password) => startSession(await authApi.login({ phone, password })), [startSession])
 
-  // Lưu phiên mới (từ đăng nhập hoặc đăng ký) vào localStorage và state.
-  const startSession = useCallback((response) => {
-    const next = { token: response.token, expiresAt: response.expiresAt, user: response.user }
-    saveAuth(next)
-    setAuth(next)
-    return response.user
-  }, [])
-
-  const login = useCallback(
-    async (email, password) => startSession(await loginRequest({ email, password })),
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) => startSession(await authApi.changePassword({ currentPassword, newPassword })),
     [startSession],
   )
 
-  const register = useCallback(
-    async (email, password) => startSession(await registerRequest({ email, password })),
-    [startSession],
-  )
+  const logoutEverywhere = useCallback(async () => {
+    await authApi.logoutAll()
+    logout()
+  }, [logout])
 
   const value = useMemo(
     () => ({
       user: auth?.user ?? null,
-      isAuthenticated: auth !== null,
-      isAdmin: auth?.user.role === 'Admin',
+      isOwner: auth?.user.role === 'Admin',
       login,
-      register,
       logout,
+      changePassword,
+      logoutEverywhere,
     }),
-    [auth, login, register, logout],
+    [auth, login, logout, changePassword, logoutEverywhere],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

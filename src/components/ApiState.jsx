@@ -1,5 +1,3 @@
-import './Cards.css'
-
 // Hiện "đang tải" hoặc lỗi cho các khối dữ liệu lấy từ API; có dữ liệu thì trả null để trang tự vẽ.
 export default function ApiState({ loading, error, onRetry }) {
   if (loading) {

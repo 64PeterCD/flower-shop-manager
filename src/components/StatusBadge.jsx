@@ -1,17 +1,4 @@
-import './Cards.css'
-
-const TONES = {
-  Mới: 'info',
-  'Đang chuẩn bị': 'warn',
-  'Đang giao': 'warn',
-  'Hoàn thành': 'ok',
-  'Đã hủy': 'bad',
-  'Còn hàng': 'ok',
-  'Sắp hết': 'warn',
-  'Hết hàng': 'bad',
-  'Đang ẩn': 'info',
-}
-
-export default function StatusBadge({ label }) {
-  return <span className={`badge badge--${TONES[label] ?? 'info'}`}>{label}</span>
+// Nhãn trạng thái nhỏ. tone: info | ok | warn | bad
+export default function StatusBadge({ label, tone = 'info' }) {
+  return <span className={`badge badge--${tone}`}>{label}</span>
 }

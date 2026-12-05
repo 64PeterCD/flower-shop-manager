@@ -1,102 +1,85 @@
-# Sắc Hoa — website và quản lý shop hoa
+# Sắc Hoa — bảng giá và đặt hoa cho shop hoa nhỏ
 
-Bài thực hành môn Lập trình web (INT1334). Đề tài cuối môn: **quản lý shop hoa**.
+App web cho **shop hoa nhỏ hoặc bán tại nhà**: khách mở link shop gửi là thấy giá và gửi đơn, **không cần tài khoản**; chỉ chủ shop đăng nhập.
 
-Công nghệ: **React 19 + Vite + React Router 8 + Axios** (JavaScript). Dữ liệu sản phẩm, danh mục, đơn hàng, người dùng lấy từ API ASP.NET Core ở project `flower-shop-api` (lab 2, lab 3); thông tin tĩnh của shop nằm ở `src/data/shop.js`.
+React 19 + Vite + React Router + Axios. Dữ liệu lấy từ API ở project `flower-shop-api` (ASP.NET Core + PostgreSQL). Bản gốc là bài thực hành môn Lập trình web, còn nguyên ở thẻ git `ban-bai-lab`.
 
-## Dùng trong shop
+## Cách dùng trong shop
 
-- **Chủ shop** đăng nhập (tài khoản có email trong `Auth:AdminEmails` của API). Khi hoa về, vào **Nhập hoa**: chọn loại hoa, gõ số lượng, giá nhập, giá bán (có công cụ "mua theo bó" và gợi ý giá theo % lãi), lưu phiếu.
-- **Khách và nhân viên** mở **Bảng giá** (`/bang-gia`), không cần đăng nhập, chỉ thấy giá bán. Nút **Cho khách xem** bỏ hết nút phụ, chữ to, vào toàn màn hình.
-- Dùng bằng điện thoại cùng Wi-Fi: API chạy `dotnet run --launch-profile lan`, trang chạy `npm run dev:lan`, mở `http://<IP-của-máy>:3000`.
+**Khách (online)**
+
+1. Shop gửi link bảng giá qua Zalo / Facebook (hoặc in mã QR dán ở quầy).
+2. Khách chọn hoa theo **cành** hoặc theo **bó**, hoặc bấm "Nhờ shop làm theo ý" (dịp tặng, ngân sách, màu thích).
+3. Chọn lấy tại shop hay giao tận nơi, ngày, khung giờ, ghi lời nhắn thiệp, để lại tên và số điện thoại, gửi đơn.
+4. Màn hình báo mã đơn, có nút chép sẵn nội dung đơn và mở Zalo của shop.
+
+Khách không phải trả tiền trên web; shop gọi / nhắn xác nhận.
+
+**Chủ shop**
+
+- **Đơn:** đơn mới hiện số đếm (app đang mở thì tự hỏi mỗi phút). Mỗi đơn có nút gọi, Zalo và một nút để sang bước tiếp theo.
+- **Hoa & giá:** thêm hoa, chụp ảnh, ghi các cách bán và giá nhập / giá bán; bật "Tạm hết" hoặc "Ẩn" bằng một chạm.
+- **Đổi giá:** khi hoa về, gõ giá mới vào dòng cần đổi (có tự tính giá bán theo hệ số và tính giá một cành từ giá cả bó). Lưu nhầm thì hoàn tác trong Lịch sử.
+- **Cho khách xem:** đưa điện thoại cho khách tại quầy, chữ to, chỉ có giá bán, không có nút đặt.
+- **Shop:** tên, số điện thoại, Zalo, địa chỉ, giờ mở cửa, tạm ngưng nhận đơn, tắt giao hàng, đổi mật khẩu, đăng xuất mọi máy.
+
+Khi không gọi được máy chủ, bảng giá vẫn hiện bản đã tải lần trước (kèm giờ lưu). Chưa phải PWA nên mất mạng hoàn toàn thì không mở mới được trang.
 
 ## Chạy project
 
-Cần Node.js ≥ 20.19 (yêu cầu của Vite 8) và **back-end `flower-shop-api` đang chạy** ở `http://localhost:5080` (xem README của project đó). Nếu API ở địa chỉ khác, sao chép `.env.example` thành `.env` và sửa `VITE_API_URL`.
+Cần Node.js ≥ 20.19 và **API đang chạy** ở `http://localhost:5080` (xem README của `flower-shop-api`, có bước tạo tài khoản chủ shop).
 
-```bash
+```powershell
 npm install
-npm run dev      # http://localhost:3000
-npm run build    # build production vào dist/
-npm run preview  # chạy thử bản build (cổng 3000)
-npm run lint
 ```
 
-## Gọi API bằng Axios (`src/api/`)
+```powershell
+npm run dev
+```
 
-`client.js` tạo một instance Axios dùng chung (baseURL, header JSON, timeout, hàm đổi lỗi thành câu tiếng Việt). Mỗi nhóm endpoint có một file:
+Mở `http://localhost:3000`. Chủ shop đăng nhập ở `/dang-nhap` (cũng có link ở cuối bảng giá).
 
-| Phương thức | Hàm | Dùng ở |
-|---|---|---|
-| GET | `getProducts`, `getProduct`, `getCategories`, `getOrders` | Trang chủ, Sản phẩm, Chi tiết, Quản lý |
-| POST | `createOrder`, `createProduct` | Form Đặt hoa; Quản lý → Thêm sản phẩm |
-| PUT | `updateOrder`, `updateProduct` | Quản lý → đổi trạng thái đơn; Sửa sản phẩm |
-| DELETE | `deleteOrder`, `deleteProduct` | Quản lý → Xóa đơn đã hủy; Xóa sản phẩm |
+- Thử trên điện thoại cùng Wi-Fi: API chạy `dotnet run --launch-profile lan`, giao diện chạy `npm run dev:lan`, mở `http://<IP-của-máy>:3000`.
+- API ở địa chỉ khác: sao chép `.env.example` thành `.env` và sửa `VITE_API_URL`.
+- `npm run lint`, `npm run build`, `npm run preview`.
 
-Hook `src/hooks/useApi.js` gọi API khi trang mở và trả `{ data, loading, error, status, reload }`; component `ApiState` hiện trạng thái đang tải / lỗi kèm nút "Thử lại".
-
-## Đăng ký / đăng nhập (lab 3)
-
-Luồng: **form → kiểm tra dữ liệu → API lưu / truy vấn user trong PostgreSQL → trả JWT → lưu bằng Context + localStorage**.
-
-| Thành phần | File | Vai trò |
-|---|---|---|
-| Form + kiểm tra dữ liệu | `pages/Register.jsx`, `pages/Login.jsx`, `utils/validators.js` | Email đúng dạng; mật khẩu 8–100 ký tự có chữ và số; nhập lại mật khẩu phải khớp. Lỗi hiện ngay dưới từng ô, lỗi từ API (vd. email đã có) cũng hiện đúng ô. Quy tắc khớp với API vì API vẫn kiểm tra lại. |
-| Gọi API | `api/auth.js` | `register`, `login`, `getMe` |
-| Lưu phiên | `utils/authStorage.js` | Đọc / ghi / xóa `{ token, expiresAt, user }` ở localStorage (khóa `sachoa.auth`), có `try/catch` phòng khi bị chặn và tự bỏ phiên đã hết hạn |
-| **Context** | `context/AuthContext.js`, `context/AuthProvider.jsx`, `hooks/useAuth.js` | `AuthProvider` bọc ngoài `App` (ở `main.jsx`), giữ `user`, `isAuthenticated`, `isAdmin` và các hàm `login`, `register`, `logout`. Mọi component đọc bằng `useAuth()` |
-| Gắn token | `api/client.js` | Request interceptor tự thêm `Authorization: Bearer <token>`; response interceptor gặp 401 (token hết hạn / sai) thì xóa phiên và báo cho `AuthProvider` đăng xuất |
-| Chặn trang | `components/RequireAdmin.jsx` | `/admin` yêu cầu đăng nhập: chưa đăng nhập → `/login` (đăng nhập xong quay lại đúng trang); không phải Admin → trang 403 |
-
-`AuthProvider` đọc localStorage ngay khi khởi tạo nên tải lại trang vẫn còn đăng nhập, rồi gọi `GET /api/auth/me` để xác nhận token và lấy vai trò mới nhất. Phiên cũng được đồng bộ giữa các tab và tự đăng xuất đúng lúc token hết hạn.
-
-> Việc chặn ở giao diện chỉ để người dùng dễ hiểu; người sửa được code trình duyệt vẫn không vượt được API vì API tự kiểm tra token và vai trò (401 / 403). Token trong localStorage có thể bị lấy nếu trang dính lỗi XSS; cách an toàn hơn là cookie `HttpOnly`.
-
-Để dùng khu `/admin`, đặt email của bạn ở `Auth:AdminEmails` trong API (xem README của `flower-shop-api`) rồi đăng ký tài khoản bằng email đó.
-
-## Các trang (route)
+## Các trang
 
 | URL | Trang | File |
 |---|---|---|
-| `/` | Trang chủ | `src/pages/Home.jsx` + `Home.css` |
-| `/about-us` | Giới thiệu | `src/pages/About.jsx` |
-| `/products` | Danh sách sản phẩm (lọc theo danh mục `?category=`, tìm kiếm) | `src/pages/Products.jsx` |
-| `/products/:productId` | Chi tiết sản phẩm | `src/pages/ProductDetail.jsx` |
-| `/order` | Đặt hoa online (form, `?product=` chọn sẵn sản phẩm) | `src/pages/Order.jsx` |
-| `/contact` | Liên hệ | `src/pages/Contact.jsx` |
-| `/bang-gia` | Bảng giá cho khách / nhân viên (`?khach=1` chế độ cho khách xem) | `src/pages/PriceMenu.jsx` |
-| `/login` | Đăng nhập | `src/pages/Login.jsx` |
-| `/register` | Đăng ký | `src/pages/Register.jsx` |
-| `/admin` | Quản lý: tổng quan (chỉ Admin) | `src/pages/admin/Dashboard.jsx` |
-| `/admin/orders` | Quản lý: đơn hàng (chỉ Admin) | `src/pages/admin/AdminOrders.jsx` |
-| `/admin/imports/new` | Nhập hoa (chỉ Admin; `?them=<id>` chọn sẵn) | `src/pages/admin/ImportNew.jsx` |
-| `/admin/imports` | Phiếu nhập, hủy phiếu nhầm (chỉ Admin) | `src/pages/admin/ImportHistory.jsx` |
-| `/admin/products` | Giá & kho: giá nhập, giá bán, lãi (chỉ Admin) | `src/pages/admin/AdminProducts.jsx` |
-| `/admin/products/:productId/prices` | Lịch sử giá một mặt hàng (chỉ Admin) | `src/pages/admin/PriceHistory.jsx` |
-| `*` | 404 | `src/pages/NotFound.jsx` |
+| `/` | Bảng giá (`?xem=1`: chế độ cho khách xem tại quầy) | `pages/shop/Menu.jsx` |
+| `/dat-hoa` | Gửi đơn | `pages/shop/Checkout.jsx` |
+| `/dat-hoa/xong` | Đã gửi đơn | `pages/shop/OrderDone.jsx` |
+| `/dang-nhap` | Chủ shop đăng nhập | `pages/Login.jsx` |
+| `/quan-ly` | Đơn hàng | `pages/owner/Orders.jsx` |
+| `/quan-ly/hoa`, `/quan-ly/hoa/moi`, `/quan-ly/hoa/:id` | Danh sách hoa, thêm / sửa | `pages/owner/Flowers.jsx`, `FlowerEditor.jsx` |
+| `/quan-ly/doi-gia` | Hoa về, đổi giá | `pages/owner/PriceUpdate.jsx` |
+| `/quan-ly/lich-su`, `/quan-ly/hoa/:id/lich-su-gia` | Lịch sử đổi giá | `pages/owner/PriceLog.jsx`, `PriceHistory.jsx` |
+| `/quan-ly/shop` | Thông tin shop, tài khoản | `pages/owner/ShopSettings.jsx` |
 
-Bảng định tuyến nằm ở `src/App.jsx`; `BrowserRouter` được bọc ở `src/main.jsx`. Menu dùng `<NavLink>` (tự thêm class `active`), vào thẳng URL vẫn hiển thị đúng trang vì Vite dev server / preview tự trả `index.html` cho mọi đường dẫn.
+Đường dẫn của bản lab (`/bang-gia`, `/products`, `/order`, `/login`, `/admin`) được chuyển sang trang mới.
 
-> Khi deploy lên hosting tĩnh (Netlify, Vercel, GitHub Pages...) cần cấu hình "rewrite mọi đường dẫn về `index.html`", nếu không vào thẳng `/about-us` sẽ bị 404.
-
-## Cấu trúc thư mục
+## Cấu trúc
 
 ```
 src/
-  main.jsx            điểm vào, bọc BrowserRouter
-  App.jsx             bảng route
-  index.css           biến màu, reset, nút, form dùng chung
-  api/                Axios: client.js (+ interceptor token) và auth.js, products.js, orders.js, categories.js
-  context/            AuthContext, AuthProvider (trạng thái đăng nhập)
-  data/shop.js        thông tin tĩnh của shop, nhãn trạng thái đơn, khung giờ giao
-  components/         Header, Footer, Layout, AdminLayout, RequireAdmin, Field, ProductCard, ProductForm, ApiState...
-  pages/              các trang công khai (+ pages/admin/ cho khu quản lý)
-  hooks/              usePageTitle, useApi (gọi API + trạng thái tải), useAuth
-  utils/              format.js (tiền, ngày), validators.js, authStorage.js (localStorage)
+  main.jsx, App.jsx    điểm vào và bảng route
+  index.css            biến màu, nút, form và thành phần dùng chung
+  api/                 Axios: client.js (gắn token, đổi lỗi thành tiếng Việt) + mỗi nhóm endpoint một file
+  context/             AuthProvider (phiên chủ shop), CartProvider (giỏ hoa của khách)
+  hooks/               useMenu (bảng giá + bản lưu khi mất mạng), useNewOrders, useAuth, useCart, useApi
+  pages/shop/          trang của khách
+  pages/owner/         khu quản lý
+  components/          thành phần dùng lại (ô tiền, ô ngày dd/mm/yyyy, ảnh hoa, nút tăng giảm...)
+  utils/               định dạng ngày / tiền kiểu Việt, kiểm tra dữ liệu, giỏ, liên hệ Zalo, thu nhỏ ảnh
 ```
+
+Ảnh chụp từ điện thoại được thu nhỏ còn khoảng 1200px ngay trên máy trước khi tải lên. Hoa chưa có ảnh thì hiện hình vẽ theo màu đã chọn.
+
+## Đưa lên mạng
+
+Khách ở ngoài chỉ đặt được khi app đã lên hosting có HTTPS. Hosting tĩnh cần cấu hình trả `index.html` cho mọi đường dẫn, và đặt `VITE_API_URL` trỏ tới API lúc build.
 
 ## Chưa có
 
-- Ghi nhận bán tại quầy; đưa lên hosting để dùng ngoài Wi-Fi của shop.
-- Quên / đổi mật khẩu, xác minh email, trang "đơn của tôi" cho khách.
-- Form Liên hệ chỉ hiện xác nhận, chưa có endpoint để gửi đi.
+Thanh toán online, thông báo đơn mới khi app đang đóng, cài lên màn hình chính như app (PWA), nhiều nhân viên, báo cáo doanh thu.

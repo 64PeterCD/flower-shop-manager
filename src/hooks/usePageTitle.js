@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { shop } from '../data/shop.js'
+import { cachedShopName } from './useMenu.js'
 
-// Đổi tiêu đề tab theo trang, để vào thẳng bằng URL vẫn thấy đúng tên trang.
-export default function usePageTitle(title) {
+// Đổi tiêu đề tab theo trang. `prefix` dùng cho số đơn mới, vd "(2)".
+export default function usePageTitle(title, prefix = '') {
   useEffect(() => {
-    document.title = title ? `${title} · ${shop.name}` : shop.name
-  }, [title])
+    const name = cachedShopName()
+    document.title = `${prefix ? `${prefix} ` : ''}${title ? `${title} · ${name}` : name}`
+  }, [title, prefix])
 }

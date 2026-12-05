@@ -1,0 +1,324 @@
+import { useState } from 'react'
+import { useOutletContext } from 'react-router'
+import { getErrorMessage, getFieldErrors } from '../../api/client.js'
+import { getShop, updateShop } from '../../api/shop.js'
+import ApiState from '../../components/ApiState.jsx'
+import Field from '../../components/Field.jsx'
+import Icon from '../../components/Icon.jsx'
+import PasswordInput from '../../components/PasswordInput.jsx'
+import Switch from '../../components/Switch.jsx'
+import useApi from '../../hooks/useApi.js'
+import useAuth from '../../hooks/useAuth.js'
+import usePageTitle from '../../hooks/usePageTitle.js'
+import { copyText, zaloLink } from '../../utils/contact.js'
+import { focusFirstInvalid } from '../../utils/focus.js'
+import { formatPhone } from '../../utils/format.js'
+import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
+import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
+
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote']
+
+// Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
+function rememberShop(shop) {
+  const cached = readJson(STORAGE_KEYS.menu)
+  if (cached?.data) writeJson(STORAGE_KEYS.menu, { ...cached, data: { ...cached.data, shop } })
+}
+
+// Thông tin shop khách thấy trên bảng giá, link gửi khách, bật / tắt nhận đơn, mật khẩu chủ shop.
+export default function ShopSettings() {
+  const { newCount } = useOutletContext()
+  usePageTitle('Shop', newCount > 0 ? `(${newCount})` : '')
+  const { data, loading, error, reload } = useApi(getShop)
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Thông tin shop</h1>
+          <p className="page-head__sub">Những gì khách thấy ở đầu bảng giá, và cách gửi bảng giá cho khách.</p>
+        </div>
+      </div>
+      <ShareLink shopName={data?.name} />
+      <ApiState loading={loading && !data} error={data ? null : error} onRetry={reload} />
+      {data && <ShopForm key={data.updatedAt ?? 'shop'} shop={data} />}
+      <Account />
+    </>
+  )
+}
+
+function ShareLink({ shopName }) {
+  const [copied, setCopied] = useState('')
+  const url = `${window.location.origin}/`
+  const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  const invite = `${shopName ?? 'Shop hoa'} gửi bạn bảng giá hoa hôm nay. Bấm vào để xem giá và đặt hoa, không cần tải app: ${url}`
+
+  async function copy(text, what) {
+    setCopied((await copyText(text)) ? what : 'loi')
+  }
+
+  return (
+    <section className="panel settings-section" aria-labelledby="share-title">
+      <h2 id="share-title" className="editor__title">
+        <Icon name="link" size={20} /> Link bảng giá cho khách
+      </h2>
+      <p className="share-url">{url}</p>
+      {local && (
+        <p className="notice notice--warn">
+          Đang mở bằng “localhost” nên link này chỉ chạy trên máy này. Khi đưa app lên mạng (tên miền của shop), link sẽ đổi theo.
+        </p>
+      )}
+      <p className="muted">Gửi link qua Zalo, Facebook hoặc in mã QR dán ở quầy. Khách mở là thấy giá, chọn hoa và gửi đơn, không cần tài khoản.</p>
+      <div className="settings-actions">
+        <button type="button" className="btn btn--dark btn--sm" onClick={() => copy(url, 'link')}>
+          <Icon name="copy" size={18} /> Chép link
+        </button>
+        <button type="button" className="btn btn--light btn--sm" onClick={() => copy(invite, 'loi-moi')}>
+          <Icon name="chat" size={18} /> Chép lời mời kèm link
+        </button>
+        <a href="/" target="_blank" rel="noreferrer" className="btn btn--light btn--sm">
+          <Icon name="eye" size={18} /> Xem như khách
+        </a>
+      </div>
+      <p className="form-ok" role="status">
+        {copied === 'link' && 'Đã chép link.'}
+        {copied === 'loi-moi' && 'Đã chép lời mời, dán vào Zalo / Facebook để gửi.'}
+        {copied === 'loi' && 'Máy không cho chép tự động, hãy giữ ngón tay lên link ở trên để chép.'}
+      </p>
+    </section>
+  )
+}
+
+function ShopForm({ shop }) {
+  const initial = () => ({
+    ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, shop[name] ?? ''])),
+    acceptingOrders: shop.acceptingOrders,
+    deliveryEnabled: shop.deliveryEnabled,
+  })
+  const [form, setForm] = useState(initial)
+  const [saved, setSaved] = useState(initial) // bản đã lưu trên server: công tắc chỉ gửi kèm bản này, không gửi chữ đang gõ dở
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState({ text: '', bad: false })
+  const [saving, setSaving] = useState(false)
+
+  const onInput = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+
+  function bodyOf(values) {
+    return {
+      name: values.name.trim(),
+      tagline: values.tagline.trim() || null,
+      phone: normalizePhone(values.phone) ?? (values.phone.trim() || null),
+      zaloPhone: normalizePhone(values.zaloPhone) ?? (values.zaloPhone.trim() || null),
+      address: values.address.trim() || null,
+      openingHours: values.openingHours.trim() || null,
+      deliveryNote: values.deliveryNote.trim() || null,
+      acceptingOrders: values.acceptingOrders,
+      deliveryEnabled: values.deliveryEnabled,
+    }
+  }
+
+  async function save(values, successText) {
+    setSaving(true)
+    setMessage({ text: '', bad: false })
+    try {
+      rememberShop(await updateShop(bodyOf(values)))
+      setSaved(values)
+      setMessage({ text: successText, bad: false })
+      return true
+    } catch (failure) {
+      setErrors(getFieldErrors(failure))
+      setMessage({ text: getErrorMessage(failure), bad: true })
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Công tắc lưu ngay (không cần bấm Lưu), lỗi thì trả công tắc về như cũ.
+  async function toggle(name, value) {
+    setForm((current) => ({ ...current, [name]: value }))
+    const label = name === 'acceptingOrders' ? (value ? 'Đã mở nhận đơn online.' : 'Đã tạm ngưng nhận đơn online.') : value ? 'Đã bật giao tận nơi.' : 'Đã tắt giao tận nơi.'
+    if (!(await save({ ...saved, [name]: value }, label))) setForm((current) => ({ ...current, [name]: !value }))
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    const found = compactErrors({
+      name: form.name.trim() ? '' : 'Vui lòng nhập tên shop.',
+      phone: form.phone.trim() ? validatePhone(form.phone) : '',
+      zaloPhone: form.zaloPhone.trim() ? validatePhone(form.zaloPhone, 'số Zalo') : '',
+    })
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      focusFirstInvalid(found, ['name', 'phone', 'zaloPhone'])
+      return
+    }
+    save(form, 'Đã lưu thông tin shop. Khách mở lại bảng giá là thấy.')
+  }
+
+  return (
+    <>
+      <section className="panel settings-section" aria-labelledby="orders-title">
+        <h2 id="orders-title" className="editor__title">
+          <Icon name="bag" size={20} /> Nhận đơn online
+        </h2>
+        <Switch
+          id="acceptingOrders"
+          checked={form.acceptingOrders}
+          disabled={saving}
+          onChange={(value) => toggle('acceptingOrders', value)}
+          label="Cho khách gửi đơn"
+          onText="Đang nhận đơn. Tắt khi nghỉ bán hoặc quá tải (khách vẫn xem được giá)."
+          offText="Đang tạm ngưng: khách chỉ xem giá, có nút gọi shop."
+        />
+        <Switch
+          id="deliveryEnabled"
+          checked={form.deliveryEnabled}
+          disabled={saving}
+          onChange={(value) => toggle('deliveryEnabled', value)}
+          label="Giao tận nơi"
+          onText="Khách chọn được lấy tại shop hoặc giao tận nơi."
+          offText="Khách chỉ chọn được tới shop lấy."
+        />
+      </section>
+
+      <form className="panel settings-section" onSubmit={submit} noValidate aria-labelledby="info-title">
+        <h2 id="info-title" className="editor__title">
+          <Icon name="store" size={20} /> Khách thấy gì ở đầu bảng giá
+        </h2>
+        <Field id="name" label="Tên shop" error={errors.name}>
+          <input id="name" name="name" maxLength={80} value={form.name} onChange={onInput} />
+        </Field>
+        <Field id="tagline" label="Câu chào ngắn">
+          <input id="tagline" name="tagline" maxLength={120} placeholder="vd: Hoa tươi về mỗi sáng" value={form.tagline} onChange={onInput} />
+        </Field>
+        <div className="form__row">
+          <Field id="phone" label="Số điện thoại shop" error={errors.phone}>
+            <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20} value={form.phone} onChange={onInput} />
+          </Field>
+          <Field id="zaloPhone" label="Số Zalo (nếu khác)" error={errors.zaloPhone} hint="Để trống là dùng số điện thoại shop.">
+            <input id="zaloPhone" name="zaloPhone" type="tel" inputMode="tel" maxLength={20} value={form.zaloPhone} onChange={onInput} />
+          </Field>
+        </div>
+        <Field id="address" label="Địa chỉ" error={errors.address}>
+          <input id="address" name="address" maxLength={200} value={form.address} onChange={onInput} />
+        </Field>
+        <Field id="openingHours" label="Giờ mở cửa" error={errors.openingHours}>
+          <input id="openingHours" name="openingHours" maxLength={120} placeholder="vd: 6:30 – 21:00 mỗi ngày" value={form.openingHours} onChange={onInput} />
+        </Field>
+        <Field id="deliveryNote" label="Ghi chú giao hàng" error={errors.deliveryNote}>
+          <textarea id="deliveryNote" name="deliveryNote" rows={2} maxLength={300} placeholder="vd: Giao trong xã miễn phí, xa hơn 15.000đ" value={form.deliveryNote} onChange={onInput} />
+        </Field>
+        {(form.zaloPhone || form.phone) && normalizePhone(form.zaloPhone || form.phone) && (
+          <p className="muted">
+            Nút Zalo trên bảng giá sẽ mở{' '}
+            <a href={zaloLink(normalizePhone(form.zaloPhone || form.phone))} target="_blank" rel="noreferrer">
+              Zalo {formatPhone(normalizePhone(form.zaloPhone || form.phone))}
+            </a>
+            .
+          </p>
+        )}
+        <div className="settings-actions">
+          <button type="submit" className="btn btn--primary" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu thông tin'}
+          </button>
+        </div>
+        {message.text && (
+          <p className={message.bad ? 'field__error' : 'form-ok'} role={message.bad ? 'alert' : 'status'}>
+            {message.text}
+          </p>
+        )}
+      </form>
+    </>
+  )
+}
+
+function Account() {
+  const { user, changePassword, logout, logoutEverywhere } = useAuth()
+  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' })
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState({ text: '', bad: false })
+  const [busy, setBusy] = useState(false)
+
+  const onInput = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+
+  async function submit(event) {
+    event.preventDefault()
+    const found = compactErrors({
+      currentPassword: form.currentPassword ? '' : 'Vui lòng nhập mật khẩu đang dùng.',
+      newPassword: validateNewPassword(form.newPassword),
+      confirm: form.confirm === form.newPassword ? '' : 'Hai lần nhập mật khẩu mới chưa giống nhau.',
+    })
+    setErrors(found)
+    setMessage({ text: '', bad: false })
+    if (Object.keys(found).length > 0) {
+      focusFirstInvalid(found, ['currentPassword', 'newPassword', 'confirm'])
+      return
+    }
+    setBusy(true)
+    try {
+      await changePassword(form.currentPassword, form.newPassword)
+      setForm({ currentPassword: '', newPassword: '', confirm: '' })
+      setMessage({ text: 'Đã đổi mật khẩu. Các máy khác đang đăng nhập sẽ phải đăng nhập lại.', bad: false })
+    } catch (failure) {
+      setErrors(getFieldErrors(failure))
+      setMessage({ text: getErrorMessage(failure), bad: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function signOutEverywhere() {
+    if (!window.confirm('Đăng xuất trên mọi máy (kể cả máy này)? Dùng khi mất điện thoại hoặc lỡ đăng nhập ở máy người khác.')) return
+    setBusy(true)
+    try {
+      await logoutEverywhere()
+    } catch (failure) {
+      setMessage({ text: getErrorMessage(failure), bad: true })
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="panel settings-section" aria-labelledby="account-title">
+      <h2 id="account-title" className="editor__title">
+        <Icon name="user" size={20} /> Tài khoản chủ shop
+      </h2>
+      <p>
+        <strong>{user?.displayName}</strong> · đăng nhập bằng số {formatPhone(user?.phone)}
+      </p>
+
+      <details className="calc">
+        <summary>Đổi mật khẩu</summary>
+        <form className="settings-password" onSubmit={submit} noValidate>
+          <Field id="currentPassword" label="Mật khẩu đang dùng" error={errors.currentPassword}>
+            <PasswordInput id="currentPassword" name="currentPassword" autoComplete="current-password" value={form.currentPassword} onChange={onInput} />
+          </Field>
+          <Field id="newPassword" label="Mật khẩu mới" error={errors.newPassword} hint="Ít nhất 6 ký tự.">
+            <PasswordInput id="newPassword" name="newPassword" autoComplete="new-password" value={form.newPassword} onChange={onInput} />
+          </Field>
+          <Field id="confirm" label="Nhập lại mật khẩu mới" error={errors.confirm}>
+            <PasswordInput id="confirm" name="confirm" autoComplete="new-password" value={form.confirm} onChange={onInput} />
+          </Field>
+          <button type="submit" className="btn btn--dark" disabled={busy}>
+            {busy ? 'Đang đổi...' : 'Đổi mật khẩu'}
+          </button>
+        </form>
+      </details>
+
+      {message.text && (
+        <p className={message.bad ? 'field__error' : 'form-ok'} role={message.bad ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
+
+      <div className="settings-actions">
+        <button type="button" className="btn btn--light" onClick={logout}>
+          <Icon name="logout" size={18} /> Đăng xuất
+        </button>
+        <button type="button" className="link-button link-button--danger" disabled={busy} onClick={signOutEverywhere}>
+          Đăng xuất mọi máy
+        </button>
+      </div>
+    </section>
+  )
+}
