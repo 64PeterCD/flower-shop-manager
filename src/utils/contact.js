@@ -1,4 +1,5 @@
-import { formatDate, formatPrice } from './format.js'
+import { formatPrice } from './format.js'
+import { whenText } from './pickupTime.js'
 
 export const telLink = (phone) => `tel:${phone}`
 
@@ -43,8 +44,8 @@ export function orderMessage(order) {
     lines.push(`- Nhờ shop làm theo ý: ${extra}`)
   }
   if (order.itemsTotal > 0) lines.push(`Tạm tính: ${formatPrice(order.itemsTotal)}`)
-  const how = order.fulfillment === 'Delivery' ? `Giao tới ${order.address}` : 'Lấy tại shop'
-  lines.push(`Nhận: ${how}, ${formatDate(order.deliveryDate)}, ${order.deliverySlot}`)
+  const how = order.fulfillment === 'Delivery' ? `Giao tới ${order.address}` : 'Tới shop lấy'
+  lines.push(`Nhận: ${how}, ${whenText(order)}`)
   lines.push(`Tên: ${order.customerName} - ${order.phone}`)
   return lines.join('\n')
 }

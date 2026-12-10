@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useOutletContext } from 'react-router'
-import { getErrorMessage, getFieldErrors } from '../../api/client.js'
+import { assetUrl, getErrorMessage, getFieldErrors } from '../../api/client.js'
+import { uploadImage } from '../../api/products.js'
 import { getShop, updateShop } from '../../api/shop.js'
 import ApiState from '../../components/ApiState.jsx'
 import Field from '../../components/Field.jsx'
@@ -13,10 +14,11 @@ import usePageTitle from '../../hooks/usePageTitle.js'
 import { copyText, zaloLink } from '../../utils/contact.js'
 import { focusFirstInvalid } from '../../utils/focus.js'
 import { formatPhone } from '../../utils/format.js'
+import { resizeImage } from '../../utils/image.js'
 import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
 import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
 
-const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote']
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote', 'paymentQrUrl', 'paymentInfo']
 
 // Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
 function rememberShop(shop) {
@@ -24,7 +26,7 @@ function rememberShop(shop) {
   if (cached?.data) writeJson(STORAGE_KEYS.menu, { ...cached, data: { ...cached.data, shop } })
 }
 
-// Thông tin shop khách thấy trên bảng giá, link gửi khách, bật / tắt nhận đơn, mật khẩu chủ shop.
+// Thông tin shop khách thấy trên bảng giá, link gửi khách, bật / tắt nhận đơn, mã QR nhận tiền, mật khẩu chủ shop.
 export default function ShopSettings() {
   const { newCount } = useOutletContext()
   usePageTitle('Shop', newCount > 0 ? `(${newCount})` : '')
@@ -99,6 +101,8 @@ function ShopForm({ shop }) {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState({ text: '', bad: false })
   const [saving, setSaving] = useState(false)
+  const [paymentMessage, setPaymentMessage] = useState({ text: '', bad: false })
+  const qrInput = useRef(null)
 
   const onInput = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
 
@@ -111,22 +115,24 @@ function ShopForm({ shop }) {
       address: values.address.trim() || null,
       openingHours: values.openingHours.trim() || null,
       deliveryNote: values.deliveryNote.trim() || null,
+      paymentQrUrl: values.paymentQrUrl || null,
+      paymentInfo: values.paymentInfo.trim() || null,
       acceptingOrders: values.acceptingOrders,
       deliveryEnabled: values.deliveryEnabled,
     }
   }
 
-  async function save(values, successText) {
+  async function save(values, successText, report = setMessage) {
     setSaving(true)
-    setMessage({ text: '', bad: false })
+    report({ text: '', bad: false })
     try {
       rememberShop(await updateShop(bodyOf(values)))
       setSaved(values)
-      setMessage({ text: successText, bad: false })
+      report({ text: successText, bad: false })
       return true
     } catch (failure) {
       setErrors(getFieldErrors(failure))
-      setMessage({ text: getErrorMessage(failure), bad: true })
+      report({ text: getErrorMessage(failure), bad: true })
       return false
     } finally {
       setSaving(false)
@@ -138,6 +144,27 @@ function ShopForm({ shop }) {
     setForm((current) => ({ ...current, [name]: value }))
     const label = name === 'acceptingOrders' ? (value ? 'Đã mở nhận đơn online.' : 'Đã tạm ngưng nhận đơn online.') : value ? 'Đã bật giao tận nơi.' : 'Đã tắt giao tận nơi.'
     if (!(await save({ ...saved, [name]: value }, label))) setForm((current) => ({ ...current, [name]: !value }))
+  }
+
+  // Ảnh QR và thông tin chuyển khoản lưu riêng, không kéo theo chữ đang gõ dở ở khung dưới.
+  async function savePayment(changes, successText) {
+    const ok = await save({ ...saved, ...changes }, successText, setPaymentMessage)
+    if (ok) setForm((current) => ({ ...current, ...changes }))
+  }
+
+  async function pickQr(event) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // chọn lại đúng ảnh đó vẫn nhận
+    if (!file) return
+    setSaving(true)
+    setPaymentMessage({ text: 'Đang tải ảnh...', bad: false })
+    try {
+      const url = await uploadImage(await resizeImage(file, 1200, 0.92))
+      await savePayment({ paymentQrUrl: url }, 'Đã lưu mã QR. Khách mua tại shop sẽ thấy mã này.')
+    } catch (failure) {
+      setPaymentMessage({ text: getErrorMessage(failure), bad: true })
+      setSaving(false)
+    }
   }
 
   function submit(event) {
@@ -179,6 +206,45 @@ function ShopForm({ shop }) {
           onText="Khách chọn được lấy tại shop hoặc giao tận nơi."
           offText="Khách chỉ chọn được tới shop lấy."
         />
+      </section>
+
+      <section className="panel settings-section" aria-labelledby="payment-title">
+        <h2 id="payment-title" className="editor__title">
+          <Icon name="tag" size={20} /> Nhận tiền chuyển khoản
+        </h2>
+        <p className="muted">
+          Khách đặt tại shop sẽ thấy mã QR này cùng số tiền cần trả. Lấy ảnh QR trong app ngân hàng (mục “QR nhận tiền”). Chưa có mã thì khách được báo trả tiền mặt.
+        </p>
+        {form.paymentQrUrl && <img className="qr-preview" src={assetUrl(form.paymentQrUrl)} alt="Mã QR nhận tiền đang dùng" />}
+        <input ref={qrInput} type="file" accept="image/*" hidden onChange={pickQr} />
+        <div className="settings-actions">
+          <button type="button" className="btn btn--dark btn--sm" disabled={saving} onClick={() => qrInput.current?.click()}>
+            <Icon name="camera" size={18} /> {form.paymentQrUrl ? 'Đổi ảnh QR' : 'Chọn ảnh QR'}
+          </button>
+          {form.paymentQrUrl && (
+            <button
+              type="button"
+              className="link-button link-button--danger"
+              disabled={saving}
+              onClick={() => window.confirm('Bỏ mã QR này?') && savePayment({ paymentQrUrl: '' }, 'Đã bỏ mã QR.')}
+            >
+              Bỏ mã QR
+            </button>
+          )}
+        </div>
+        <Field id="paymentInfo" label="Ngân hàng, số tài khoản, tên chủ tài khoản" hint="Hiện dưới mã QR để khách đối chiếu.">
+          <textarea id="paymentInfo" name="paymentInfo" rows={2} maxLength={200} value={form.paymentInfo} onChange={onInput} />
+        </Field>
+        <div className="settings-actions">
+          <button type="button" className="btn btn--light btn--sm" disabled={saving} onClick={() => savePayment({ paymentInfo: form.paymentInfo }, 'Đã lưu thông tin chuyển khoản.')}>
+            Lưu thông tin chuyển khoản
+          </button>
+        </div>
+        {paymentMessage.text && (
+          <p className={paymentMessage.bad ? 'field__error' : 'form-ok'} role={paymentMessage.bad ? 'alert' : 'status'}>
+            {paymentMessage.text}
+          </p>
+        )}
       </section>
 
       <form className="panel settings-section" onSubmit={submit} noValidate aria-labelledby="info-title">

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getNewOrderCount } from '../api/orders.js'
 
-const EVERY_MS = 60_000
+const EVERY_MS = 15_000 // khách đứng chờ ở quầy nên phải báo nhanh
 
-// Số đơn mới chưa xử lý: hỏi mỗi phút khi app đang mở trên màn hình, và ngay khi quay lại app.
+// Số đơn mới chưa xử lý: hỏi mỗi 15 giây khi app đang mở trên màn hình, và ngay khi quay lại app.
 export default function useNewOrders() {
   const [count, setCount] = useState(0)
 

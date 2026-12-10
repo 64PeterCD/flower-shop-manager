@@ -640,10 +640,15 @@
   accent-color: var(--leaf-700);
 }
 
-.slot-grid {
-  display: grid;
+.time-pick {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  font-weight: 700;
+}
+
+.field .time-pick select {
+  width: 104px;
 }
 
 .date-choice {
@@ -744,4 +749,53 @@
 
 .done__summary strong {
   white-space: nowrap;
+}
+
+.pay {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  border: 2px solid var(--leaf-700);
+}
+
+.pay p {
+  margin: 0;
+}
+
+.pay__amount {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.pay__qr {
+  width: min(280px, 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.pay__info {
+  white-space: pre-line;
+  font-weight: 600;
+}
+
+.pay__copy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Ba cách nhận hoa: điện thoại xếp dọc cho dễ bấm, màn hình rộng thì một hàng */
+.checkout .segmented {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 600px) {
+  .checkout .segmented {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    grid-template-columns: none;
+  }
 }

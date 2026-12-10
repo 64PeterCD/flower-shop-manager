@@ -3,12 +3,15 @@ import { Link, Navigate } from 'react-router'
 import Icon from '../../components/Icon.jsx'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { copyText, orderMessage, telLink, zaloLink } from '../../utils/contact.js'
-import { formatDate, formatPhone, formatPrice } from '../../utils/format.js'
+import { formatPhone, formatPrice } from '../../utils/format.js'
+import { whenText } from '../../utils/pickupTime.js'
 import { readJson, STORAGE_KEYS } from '../../utils/storage.js'
+import PaymentPanel from './PaymentPanel.jsx'
 import ShopHeader from './ShopHeader.jsx'
 import './Shop.css'
 
 // Đã gửi đơn: mã đơn, tóm tắt, nút nhắn Zalo (chép sẵn tin nhắn) và gọi shop.
+// Đơn mua tại quầy: hiện ngay số tiền và cách trả.
 export default function OrderDone() {
   usePageTitle('Đã gửi đơn')
   const [order] = useState(() => readJson(STORAGE_KEYS.lastOrder, null, sessionStorage))
@@ -17,6 +20,7 @@ export default function OrderDone() {
   if (!order) return <Navigate to="/" replace />
 
   const shop = order.shop
+  const atShop = order.fulfillment === 'AtShop'
   const zalo = shop.zaloPhone ?? shop.phone
   const message = orderMessage(order)
 
@@ -35,9 +39,15 @@ export default function OrderDone() {
         </div>
         <h1>Shop đã nhận đơn</h1>
         <p className="done__code">{order.code}</p>
-        <p className="muted">
-          Shop sẽ gọi hoặc nhắn Zalo số <strong>{formatPhone(order.phone)}</strong> để xác nhận và báo tiền. Bạn chưa cần trả trước.
-        </p>
+        {atShop ? (
+          <p className="muted">Đưa mã đơn này cho người bán rồi trả tiền bên dưới.</p>
+        ) : (
+          <p className="muted">
+            Shop sẽ gọi hoặc nhắn Zalo số <strong>{formatPhone(order.phone)}</strong> để xác nhận và báo tiền. Bạn chưa cần trả trước.
+          </p>
+        )}
+
+        {atShop && <PaymentPanel order={order} />}
 
         <div className="panel done__summary">
           <ul>
@@ -57,14 +67,14 @@ export default function OrderDone() {
             )}
           </ul>
           <p>
-            {order.fulfillment === 'Delivery' ? `Giao tới: ${order.address}` : 'Lấy tại shop'}
+            {order.fulfillment === 'Delivery' ? `Giao tới: ${order.address}` : atShop ? 'Mua tại shop' : 'Tới shop lấy'}
             <br />
-            {formatDate(order.deliveryDate)}, {order.deliverySlot}
+            {whenText(order)}
           </p>
         </div>
 
         <div className="done__actions">
-          {zalo && (
+          {!atShop && zalo && (
             <button type="button" className="btn btn--zalo btn--lg" onClick={openZalo}>
               <Icon name="chat" size={20} /> Nhắn Zalo cho shop
             </button>
@@ -75,7 +85,7 @@ export default function OrderDone() {
               Không chép tự động được, bạn chỉ cần gửi mã đơn <strong>{order.code}</strong> cho shop.
             </p>
           )}
-          {shop.phone && (
+          {!atShop && shop.phone && (
             <a href={telLink(shop.phone)} className="btn btn--outline btn--lg">
               <Icon name="phone" size={20} /> Gọi shop {formatPhone(shop.phone)}
             </a>

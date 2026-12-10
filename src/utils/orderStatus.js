@@ -27,6 +27,10 @@ export const statusTone = {
 
 // Nút chính trên thẻ đơn: bấm một lần là sang bước sau.
 export function nextStep(status, fulfillment) {
+  // Khách đứng chờ ở quầy: một lần bấm là xong.
+  if (fulfillment === 'AtShop') {
+    return ACTIVE_STATUSES.includes(status) ? { status: 'Completed', label: 'Đã đưa hoa cho khách' } : null
+  }
   switch (status) {
     case 'New':
       return { status: 'Preparing', label: 'Nhận làm' }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { getErrorMessage } from '../../api/client.js'
-import { getProducts, setProductStatus } from '../../api/products.js'
+import { deleteProduct, getProducts, setProductStatus } from '../../api/products.js'
 import ApiState from '../../components/ApiState.jsx'
 import Icon from '../../components/Icon.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
@@ -54,6 +54,18 @@ export default function Flowers() {
       await setProductStatus(product.id, next)
     } catch (failure) {
       setChanges((current) => ({ ...current, [product.id]: { isSoldOut: product.isSoldOut, isHidden: product.isHidden } }))
+      setActionError(getErrorMessage(failure))
+    }
+  }
+
+  // Không bán nữa thì xóa hẳn; chỉ tạm nghỉ thì dùng "Ẩn" để còn giữ giá và ảnh.
+  async function remove(product) {
+    if (!window.confirm(`Xóa hẳn "${product.name}"? Ảnh, giá và lịch sử giá của hoa này sẽ mất, không lấy lại được.\nNếu chỉ tạm không bán, hãy bấm "Ẩn khỏi bảng giá".`)) return
+    setActionError('')
+    try {
+      await deleteProduct(product.id)
+      reload()
+    } catch (failure) {
       setActionError(getErrorMessage(failure))
     }
   }
@@ -156,6 +168,9 @@ export default function Flowers() {
                   </button>
                   <button type="button" className="chip chip--small" aria-pressed={product.isHidden} onClick={() => toggle(product, 'isHidden')}>
                     Ẩn khỏi bảng giá
+                  </button>
+                  <button type="button" className="link-button link-button--danger owner-flower__delete" onClick={() => remove(product)} aria-label={`Xóa ${product.name}`}>
+                    <Icon name="trash" size={16} /> Xóa
                   </button>
                 </div>
               </li>

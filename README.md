@@ -10,14 +10,14 @@ React 19 + Vite + React Router + Axios. Dữ liệu lấy từ API ở project `
 
 1. Shop gửi link bảng giá qua Zalo / Facebook (hoặc in mã QR dán ở quầy).
 2. Khách chọn hoa theo **cành** hoặc theo **bó**, hoặc bấm "Nhờ shop làm theo ý" (dịp tặng, ngân sách, màu thích).
-3. Chọn lấy tại shop hay giao tận nơi, ngày, khung giờ, ghi lời nhắn thiệp, để lại tên và số điện thoại, gửi đơn.
+3. Chọn **đang ở shop** (gửi đơn là thấy ngay số tiền và mã QR chuyển khoản, không bắt buộc tên / số điện thoại), **tới shop lấy** hoặc **giao tận nơi** ("càng sớm càng tốt" hay hẹn ngày giờ), ghi lời nhắn thiệp, gửi đơn.
 4. Màn hình báo mã đơn, có nút chép sẵn nội dung đơn và mở Zalo của shop.
 
 Khách không phải trả tiền trên web; shop gọi / nhắn xác nhận.
 
 **Chủ shop**
 
-- **Đơn:** đơn mới hiện số đếm (app đang mở thì tự hỏi mỗi phút). Mỗi đơn có nút gọi, Zalo và một nút để sang bước tiếp theo.
+- **Đơn:** đơn mới hiện số đếm (app đang mở thì tự hỏi mỗi 15 giây). Tab "Cần làm" là hàng đợi đánh số, làm từ trên xuống: khách ở quầy → trễ giờ → làm ngay (gấp hoặc còn dưới 2 giờ) → còn lại hôm nay → ngày mai → sau đó. Mỗi đơn ghi giờ đặt và đếm ngược; tìm theo tên / SĐT / mã / tên hoa, lọc theo ngày, cách nhận, chưa thu tiền. Mỗi đơn có nút gọi, Zalo, "Đã nhận tiền" và một nút để sang bước tiếp theo. Mã QR nhận tiền tải lên ở mục **Shop**.
 - **Hoa & giá:** thêm hoa, chụp ảnh, ghi các cách bán và giá nhập / giá bán; bật "Tạm hết" hoặc "Ẩn" bằng một chạm.
 - **Đổi giá:** khi hoa về, gõ giá mới vào dòng cần đổi (có tự tính giá bán theo hệ số và tính giá một cành từ giá cả bó). Lưu nhầm thì hoàn tác trong Lịch sử.
 - **Cho khách xem:** đưa điện thoại cho khách tại quầy, chữ to, chỉ có giá bán, không có nút đặt.

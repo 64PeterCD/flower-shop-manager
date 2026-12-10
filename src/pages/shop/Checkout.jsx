@@ -10,11 +10,14 @@ import MoneyInput from '../../components/MoneyInput.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
 import QuantityStepper from '../../components/QuantityStepper.jsx'
 import useCart from '../../hooks/useCart.js'
+import useAuth from '../../hooks/useAuth.js'
 import useMenu from '../../hooks/useMenu.js'
+import useNow from '../../hooks/useNow.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { cartLines } from '../../utils/cart.js'
 import { focusFirstInvalid } from '../../utils/focus.js'
 import { addDaysIso, formatDate, formatPrice, friendlyDate, isoFromVn, todayIso } from '../../utils/format.js'
+import { ASAP, HOURS, MINUTES, quickTimes, timePassed, timeText } from '../../utils/pickupTime.js'
 import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
 import { compactErrors, normalizePhone, validatePhone } from '../../utils/validators.js'
 import ShopHeader from './ShopHeader.jsx'
@@ -23,21 +26,15 @@ import './Shop.css'
 const BUDGETS = [200000, 300000, 500000, 1000000]
 const FIELD_ORDER = ['items', 'budget', 'fulfillment', 'address', 'receiverPhone', 'deliveryDate', 'deliverySlot', 'customerName', 'phone']
 
-// Khung giờ hôm nay còn kịp không (giờ trên máy khách, cùng quy tắc với API).
-function slotOpen(dateIso, slot, prepMinutes) {
-  const today = todayIso()
-  if (dateIso !== today) return dateIso > today
-  const [hours, minutes] = slot.slice(0, 5).split(':').map(Number)
-  const now = new Date()
-  return now.getHours() * 60 + now.getMinutes() + prepMinutes <= hours * 60 + minutes
-}
-
-// Gửi đơn: món đã chọn (hoặc nhờ shop làm theo ý), cách nhận, ngày giờ, người đặt, lời nhắn thiệp.
+// Gửi đơn: món đã chọn (hoặc nhờ shop làm theo ý), cách nhận, giờ nhận, người đặt, lời nhắn thiệp.
+// Khách đang ở shop thì chỉ cần bấm gửi, trang sau hiện cách trả tiền.
 export default function Checkout() {
   usePageTitle('Đặt hoa')
   const { menu, loading, error, reload } = useMenu()
   const cart = useCart()
   const navigate = useNavigate()
+  const { isOwner } = useAuth()
+  const now = useNow()
   const [searchParams] = useSearchParams()
   const { lines, unavailable, total } = cartLines(cart.quantities, menu)
 
@@ -47,20 +44,21 @@ export default function Checkout() {
     return {
       customerName: saved.name ?? '',
       phone: saved.phone ?? '',
-      fulfillment: 'Pickup',
+      fulfillment: isOwner ? 'AtShop' : 'Pickup', // máy chủ shop thường là đang đặt hộ khách tại quầy
       address: saved.address ?? '',
       forSomeoneElse: false,
       receiverName: '',
       receiverPhone: '',
-      dateMode: null, // null = tự chọn hôm nay nếu còn khung giờ, không thì ngày mai
+      timeMode: 'asap', // 'asap' = càng sớm càng tốt (hôm nay), 'later' = hẹn ngày giờ
+      dateMode: 'today',
       dateText: '',
-      deliverySlot: '',
+      time: '', // "HH:mm"
       occasion: '',
       budget: '',
       colorPreference: '',
       cardMessage: '',
       note: '',
-      remember: true,
+      remember: !isOwner,
     }
   })
   const [errors, setErrors] = useState({})
@@ -85,18 +83,11 @@ export default function Checkout() {
   const today = todayIso()
   const tomorrow = addDaysIso(today, 1)
   const maxDate = addDaysIso(today, shop.maxDaysAhead)
-  const todayHasSlots = shop.deliverySlots.some((slot) => slotOpen(today, slot, shop.prepMinutes))
-  const dateMode = form.dateMode ?? (todayHasSlots ? 'today' : 'tomorrow')
-  const dateIso = dateMode === 'today' ? today : dateMode === 'tomorrow' ? tomorrow : isoFromVn(form.dateText)
+  const atShop = form.fulfillment === 'AtShop'
   const delivery = form.fulfillment === 'Delivery'
-
-  function chooseDate(mode) {
-    setForm((current) => {
-      const nextIso = mode === 'today' ? today : mode === 'tomorrow' ? tomorrow : isoFromVn(current.dateText)
-      const keepSlot = current.deliverySlot && nextIso && slotOpen(nextIso, current.deliverySlot, shop.prepMinutes)
-      return { ...current, dateMode: mode, deliverySlot: keepSlot ? current.deliverySlot : '' }
-    })
-  }
+  const asap = form.timeMode === 'asap'
+  const dateIso = asap || form.dateMode === 'today' ? today : form.dateMode === 'tomorrow' ? tomorrow : isoFromVn(form.dateText)
+  const [hour, minute] = form.time ? form.time.split(':') : ['', '']
 
   function validate() {
     const budget = form.budget ? Number(form.budget) : null
@@ -105,20 +96,26 @@ export default function Checkout() {
       budget: budget !== null && budget < 10000 ? 'Ngân sách tối thiểu 10.000đ.' : '',
       address: delivery && !form.address.trim() ? 'Vui lòng nhập địa chỉ giao hoa.' : '',
       receiverPhone: delivery && form.forSomeoneElse && form.receiverPhone.trim() ? validatePhone(form.receiverPhone) : '',
-      deliveryDate: !dateIso
-        ? 'Nhập ngày nhận hoa dạng dd/mm/yyyy.'
-        : dateIso < today
-          ? 'Ngày này đã qua.'
-          : dateIso > maxDate
-            ? `Chỉ nhận đặt trước tối đa ${shop.maxDaysAhead} ngày.`
-            : '',
-      deliverySlot: !form.deliverySlot
-        ? 'Vui lòng chọn khung giờ.'
-        : dateIso && !slotOpen(dateIso, form.deliverySlot, shop.prepMinutes)
-          ? 'Khung giờ này đã qua hoặc quá gấp.'
-          : '',
-      customerName: form.customerName.trim() ? '' : 'Vui lòng nhập tên của bạn.',
-      phone: validatePhone(form.phone),
+      deliveryDate:
+        atShop || asap
+          ? ''
+          : !dateIso
+            ? 'Nhập ngày nhận hoa dạng dd/mm/yyyy.'
+            : dateIso < today
+              ? 'Ngày này đã qua.'
+              : dateIso > maxDate
+                ? `Chỉ nhận đặt trước tối đa ${shop.maxDaysAhead} ngày.`
+                : '',
+      deliverySlot:
+        atShop || asap
+          ? ''
+          : !form.time
+            ? 'Vui lòng chọn giờ nhận.'
+            : dateIso === today && timePassed(form.time, now)
+              ? 'Giờ này đã qua, hãy chọn giờ khác.'
+              : '',
+      customerName: atShop || form.customerName.trim() ? '' : 'Vui lòng nhập tên của bạn.',
+      phone: atShop && !form.phone.trim() ? '' : validatePhone(form.phone),
     })
   }
 
@@ -134,14 +131,14 @@ export default function Checkout() {
     }
 
     const body = {
-      customerName: form.customerName.trim(),
+      customerName: form.customerName.trim() || null,
       phone: normalizePhone(form.phone),
       fulfillment: form.fulfillment,
       address: delivery ? form.address.trim() : null,
       receiverName: delivery && form.forSomeoneElse ? form.receiverName.trim() || null : null,
       receiverPhone: delivery && form.forSomeoneElse ? normalizePhone(form.receiverPhone) : null,
-      deliveryDate: dateIso,
-      deliverySlot: form.deliverySlot,
+      deliveryDate: atShop ? undefined : dateIso, // mua tại quầy thì server tự ghi hôm nay
+      deliverySlot: atShop ? undefined : asap ? ASAP : form.time,
       occasion: form.occasion || null,
       budget: form.budget ? Number(form.budget) : null,
       colorPreference: form.colorPreference.trim() || null,
@@ -153,10 +150,15 @@ export default function Checkout() {
     setSubmitting(true)
     try {
       const placed = await createOrder(body)
-      writeJson(STORAGE_KEYS.customer, form.remember ? { name: body.customerName, phone: body.phone, address: form.address.trim() } : null)
+      if (!form.remember) writeJson(STORAGE_KEYS.customer, null)
+      else if (body.phone) writeJson(STORAGE_KEYS.customer, { name: body.customerName, phone: body.phone, address: form.address.trim() })
       writeJson(
         STORAGE_KEYS.lastOrder,
-        { ...body, ...placed, shop: { name: shop.name, phone: shop.phone, zaloPhone: shop.zaloPhone } },
+        {
+          ...body,
+          ...placed,
+          shop: { name: shop.name, phone: shop.phone, zaloPhone: shop.zaloPhone, paymentQrUrl: shop.paymentQrUrl, paymentInfo: shop.paymentInfo },
+        },
         sessionStorage,
       )
       cart.clear()
@@ -285,9 +287,16 @@ export default function Checkout() {
           </h2>
           <div className="segmented" role="radiogroup" aria-label="Cách nhận hoa" id="fulfillment">
             <label className="segmented__option">
-              <input type="radio" name="fulfillment" value="Pickup" checked={!delivery} onChange={onInput} />
+              <input type="radio" name="fulfillment" value="AtShop" checked={atShop} onChange={onInput} />
               <strong>
-                <Icon name="store" size={20} /> Lấy tại shop
+                <Icon name="flower" size={20} /> Tôi đang ở shop
+              </strong>
+              <small>Lấy ngay, trả tiền luôn</small>
+            </label>
+            <label className="segmented__option">
+              <input type="radio" name="fulfillment" value="Pickup" checked={form.fulfillment === 'Pickup'} onChange={onInput} />
+              <strong>
+                <Icon name="store" size={20} /> Tới shop lấy
               </strong>
               {shop.address && <small>{shop.address}</small>}
             </label>
@@ -325,54 +334,99 @@ export default function Checkout() {
             </>
           )}
 
-          <div className={`field ${errors.deliveryDate ? 'field--invalid' : ''}`}>
-            <span id="date-label" className="field-label">Ngày nhận</span>
-            <div className="date-choice" role="group" aria-labelledby="date-label">
-              {todayHasSlots && (
-                <button type="button" className="chip" aria-pressed={dateMode === 'today'} onClick={() => chooseDate('today')}>
-                  Hôm nay
-                </button>
-              )}
-              <button type="button" className="chip" aria-pressed={dateMode === 'tomorrow'} onClick={() => chooseDate('tomorrow')}>
-                Ngày mai
-              </button>
-              <button type="button" className="chip" aria-pressed={dateMode === 'other'} onClick={() => chooseDate('other')}>
-                Ngày khác
-              </button>
-              {dateMode === 'other' && (
-                <DateField
-                  id="deliveryDate"
-                  aria-label="Ngày nhận (dd/mm/yyyy)"
-                  value={form.dateText}
-                  onChange={(text) => setForm((current) => ({ ...current, dateText: text, deliverySlot: '' }))}
-                  min={today}
-                  max={maxDate}
-                  aria-invalid={errors.deliveryDate ? 'true' : undefined}
-                />
-              )}
+          {atShop ? (
+            <div className="notice notice--warn" role="status">
+              <Icon name="clock" size={20} />
+              <p>Shop làm hoa cho bạn ngay bây giờ. Bấm nút bên dưới để xem cách trả tiền.</p>
             </div>
-            {dateIso && !errors.deliveryDate && (
-              <span className="field__hint">
-                {friendlyDate(dateIso)}, {formatDate(dateIso)}
-              </span>
-            )}
-            {errors.deliveryDate && <span className="field__error" role="alert">{errors.deliveryDate}</span>}
-          </div>
-
-          <div className={`field ${errors.deliverySlot ? 'field--invalid' : ''}`}>
-            <span id="slot-label" className="field-label">Khung giờ {delivery ? 'giao' : 'lấy hoa'}</span>
-            <div className="slot-grid" role="group" aria-labelledby="slot-label" id="deliverySlot" tabIndex={-1}>
-              {shop.deliverySlots.map((slot) => {
-                const open = dateIso ? slotOpen(dateIso, slot, shop.prepMinutes) : true
-                return (
-                  <button key={slot} type="button" className="chip" disabled={!open} aria-pressed={form.deliverySlot === slot} onClick={() => set('deliverySlot')(slot)}>
-                    {slot}
+          ) : (
+            <>
+              <div className="field">
+                <span id="time-label" className="field-label">Khi nào {delivery ? 'giao' : 'lấy hoa'}?</span>
+                <span className="field__hint">
+                  Bây giờ là {timeText(now)}, {formatDate(today)}
+                </span>
+                <div className="chips" role="group" aria-labelledby="time-label">
+                  <button type="button" className="chip" aria-pressed={asap} onClick={() => set('timeMode')('asap')}>
+                    {ASAP}
                   </button>
-                )
-              })}
-            </div>
-            {errors.deliverySlot && <span className="field__error" role="alert">{errors.deliverySlot}</span>}
-          </div>
+                  <button type="button" className="chip" aria-pressed={!asap} onClick={() => set('timeMode')('later')}>
+                    Hẹn giờ
+                  </button>
+                </div>
+                {asap && (
+                  <span className="field__hint">
+                    Shop sẽ gọi báo giờ sớm nhất làm được{shop.openingHours ? ` (mở cửa: ${shop.openingHours})` : ''}.
+                  </span>
+                )}
+              </div>
+
+              {!asap && (
+                <>
+                  <div className={`field ${errors.deliveryDate ? 'field--invalid' : ''}`}>
+                    <span id="date-label" className="field-label">Ngày nhận</span>
+                    <div className="date-choice" role="group" aria-labelledby="date-label">
+                      {[
+                        ['today', 'Hôm nay'],
+                        ['tomorrow', 'Ngày mai'],
+                        ['other', 'Ngày khác'],
+                      ].map(([mode, label]) => (
+                        <button key={mode} type="button" className="chip" aria-pressed={form.dateMode === mode} onClick={() => set('dateMode')(mode)}>
+                          {label}
+                        </button>
+                      ))}
+                      {form.dateMode === 'other' && (
+                        <DateField
+                          id="deliveryDate"
+                          aria-label="Ngày nhận (dd/mm/yyyy)"
+                          value={form.dateText}
+                          onChange={set('dateText')}
+                          min={today}
+                          max={maxDate}
+                          aria-invalid={errors.deliveryDate ? 'true' : undefined}
+                        />
+                      )}
+                    </div>
+                    {dateIso && !errors.deliveryDate && (
+                      <span className="field__hint">
+                        {friendlyDate(dateIso)}, {formatDate(dateIso)}
+                      </span>
+                    )}
+                    {errors.deliveryDate && <span className="field__error" role="alert">{errors.deliveryDate}</span>}
+                  </div>
+
+                  <div className={`field ${errors.deliverySlot ? 'field--invalid' : ''}`}>
+                    <span id="slot-label" className="field-label">Giờ {delivery ? 'giao' : 'lấy'}</span>
+                    {dateIso === today && (
+                      <div className="chips" role="group" aria-label="Chọn nhanh giờ">
+                        {quickTimes(now).map((item) => (
+                          <button key={item.label} type="button" className="chip chip--small" aria-pressed={form.time === item.time} onClick={() => set('time')(item.time)}>
+                            {item.label} ({item.time})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="time-pick" role="group" aria-labelledby="slot-label" id="deliverySlot" tabIndex={-1}>
+                      <select aria-label="Giờ" value={hour} onChange={(event) => set('time')(event.target.value ? `${event.target.value}:${minute || '00'}` : '')}>
+                        <option value="">Giờ</option>
+                        {HOURS.map((value) => (
+                          <option key={value}>{value}</option>
+                        ))}
+                      </select>
+                      <span aria-hidden="true">:</span>
+                      <select aria-label="Phút" value={minute} disabled={!hour} onChange={(event) => set('time')(`${hour}:${event.target.value}`)}>
+                        {!hour && <option value="">Phút</option>}
+                        {MINUTES.map((value) => (
+                          <option key={value}>{value}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {errors.deliverySlot && <span className="field__error" role="alert">{errors.deliverySlot}</span>}
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </section>
 
         {/* 4. Người đặt */}
@@ -381,10 +435,10 @@ export default function Checkout() {
             <span className="step__number">4</span> Thông tin của bạn
           </h2>
           <div className="form__row">
-            <Field id="customerName" label="Tên" error={errors.customerName}>
+            <Field id="customerName" label={atShop ? 'Tên (không bắt buộc)' : 'Tên'} error={errors.customerName}>
               <input id="customerName" name="customerName" maxLength={100} autoComplete="name" value={form.customerName} onChange={onInput} />
             </Field>
-            <Field id="phone" label="Số điện thoại" error={errors.phone} hint="Shop gọi hoặc nhắn Zalo số này để xác nhận.">
+            <Field id="phone" label={atShop ? 'Số điện thoại (không bắt buộc)' : 'Số điện thoại'} error={errors.phone} hint={atShop ? undefined : 'Shop gọi hoặc nhắn Zalo số này để xác nhận.'}>
               <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={onInput} />
             </Field>
           </div>
@@ -407,9 +461,11 @@ export default function Checkout() {
             </p>
           )}
           <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={submitting || !shop.acceptingOrders}>
-            {submitting ? 'Đang gửi...' : `Gửi đơn cho shop${total > 0 ? ` · ${formatPrice(total)}` : ''}`}
+            {submitting ? 'Đang gửi...' : `${atShop ? 'Đặt và trả tiền' : 'Gửi đơn cho shop'}${total > 0 ? ` · ${formatPrice(total)}` : ''}`}
           </button>
-          <p className="submit-bar__note">Chưa cần trả tiền. Shop sẽ gọi hoặc nhắn Zalo để xác nhận.</p>
+          <p className="submit-bar__note">
+            {atShop ? 'Bước sau hiện số tiền: chuyển khoản hoặc trả tiền mặt tại quầy.' : 'Chưa cần trả tiền. Shop sẽ gọi hoặc nhắn Zalo để xác nhận.'}
+          </p>
         </div>
       </form>
     </div>
