@@ -1,5 +1,6 @@
 import BrandMark from '../../components/BrandMark.jsx'
 import Icon from '../../components/Icon.jsx'
+import { DEFAULT_SHOP_NAME } from '../../hooks/useMenu.js'
 import { telLink, zaloLink } from '../../utils/contact.js'
 
 // Đầu trang của khách: tên shop, câu chào, nút gọi / Zalo, giờ mở cửa, địa chỉ.
@@ -11,7 +12,7 @@ export default function ShopHeader({ shop, children, compact = false, contact = 
         <div className="shop-head__brand">
           <BrandMark size={compact ? 36 : 52} logo={shop?.logoUrl} />
           <div>
-            <p className="shop-head__name">{shop?.name ?? 'Sắc Hoa'}</p>
+            <p className="shop-head__name">{shop?.name ?? DEFAULT_SHOP_NAME}</p>
             {!compact && shop?.tagline && <p className="shop-head__tagline">{shop.tagline}</p>}
           </div>
         </div>
