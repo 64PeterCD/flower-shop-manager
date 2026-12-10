@@ -159,6 +159,13 @@ export default function Menu() {
         <footer className="shop-foot">
           <p className="shop-foot__name">{shop.name}</p>
           {shop.address && <p>{shop.address}</p>}
+          {shop.mapUrl && (
+            <p>
+              <a href={shop.mapUrl} className="btn btn--outline" target="_blank" rel="noreferrer">
+                <Icon name="pin" size={18} /> Chỉ đường tới shop
+              </a>
+            </p>
+          )}
           {shop.phone && (
             <p>
               Gọi đặt hoa: <a href={`tel:${shop.phone}`}>{shop.phone}</a>

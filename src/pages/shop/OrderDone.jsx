@@ -90,6 +90,11 @@ export default function OrderDone() {
               <Icon name="phone" size={20} /> Gọi shop {formatPhone(shop.phone)}
             </a>
           )}
+          {order.fulfillment === 'Pickup' && shop.mapUrl && (
+            <a href={shop.mapUrl} className="btn btn--outline btn--lg" target="_blank" rel="noreferrer">
+              <Icon name="pin" size={20} /> Chỉ đường tới shop
+            </a>
+          )}
           <Link to="/" className="btn btn--light">
             Về bảng giá
           </Link>

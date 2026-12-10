@@ -21,7 +21,7 @@ import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
 import { BANKS } from '../../utils/vietqr.js'
 import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
 
-const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount']
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'mapUrl', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount']
 
 // Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
 function rememberShop(shop) {
@@ -119,6 +119,7 @@ function ShopForm({ shop }) {
       phone: normalizePhone(values.phone) ?? (values.phone.trim() || null),
       zaloPhone: normalizePhone(values.zaloPhone) ?? (values.zaloPhone.trim() || null),
       address: values.address.trim() || null,
+      mapUrl: values.mapUrl.trim() || null,
       openingHours: values.openingHours.trim() || null,
       deliveryNote: values.deliveryNote.trim() || null,
       logoUrl: values.logoUrl || null,
@@ -358,6 +359,9 @@ function ShopForm({ shop }) {
         </div>
         <Field id="address" label="Địa chỉ" error={errors.address}>
           <input id="address" name="address" maxLength={200} value={form.address} onChange={onInput} />
+        </Field>
+        <Field id="mapUrl" label="Link Google Maps của shop" error={errors.mapUrl} hint="Mở shop trên Google Maps, bấm Chia sẻ, chép link rồi dán vào đây. Khách sẽ có nút Chỉ đường.">
+          <input id="mapUrl" name="mapUrl" type="url" inputMode="url" maxLength={500} placeholder="https://maps.app.goo.gl/..." value={form.mapUrl} onChange={onInput} />
         </Field>
         <Field id="openingHours" label="Giờ mở cửa" error={errors.openingHours}>
           <input id="openingHours" name="openingHours" maxLength={120} placeholder="vd: 6:30 – 21:00 mỗi ngày" value={form.openingHours} onChange={onInput} />

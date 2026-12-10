@@ -38,7 +38,18 @@ export default function ShopHeader({ shop, children, compact = false, contact = 
           )}
           {shop.address && (
             <li>
-              <Icon name="pin" size={16} /> {shop.address}
+              <Icon name="pin" size={16} />
+              <span>
+                {shop.address}
+                {shop.mapUrl && (
+                  <>
+                    {' · '}
+                    <a href={shop.mapUrl} className="shop-head__map" target="_blank" rel="noreferrer">
+                      Chỉ đường
+                    </a>
+                  </>
+                )}
+              </span>
             </li>
           )}
           {shop.deliveryEnabled && shop.deliveryNote && (

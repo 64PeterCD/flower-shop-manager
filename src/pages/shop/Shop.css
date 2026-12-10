@@ -129,6 +129,12 @@
   color: var(--sun-400);
 }
 
+.shop-head__map {
+  color: var(--sun-400);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .shop-head--compact {
   padding-block: var(--space-2);
 }
