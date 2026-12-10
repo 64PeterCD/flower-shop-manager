@@ -6,7 +6,7 @@ import Field from '../components/Field.jsx'
 import Icon from '../components/Icon.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import useAuth from '../hooks/useAuth.js'
-import { cachedShopName } from '../hooks/useMenu.js'
+import { cachedShopLogo, cachedShopName } from '../hooks/useMenu.js'
 import usePageTitle from '../hooks/usePageTitle.js'
 import { focusFirstInvalid } from '../utils/focus.js'
 import { compactErrors, normalizePhone, validatePhone } from '../utils/validators.js'
@@ -58,7 +58,7 @@ export default function Login() {
     <main className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
         <div className="auth-card__head">
-          <BrandMark size={48} />
+          <BrandMark size={56} logo={cachedShopLogo()} />
           <div>
             <p className="auth-card__shop">{cachedShopName()}</p>
             <h1>Chủ shop đăng nhập</h1>

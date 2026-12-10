@@ -24,4 +24,5 @@ export const STORAGE_KEYS = {
   cart: 'sachoa.gio',
   customer: 'sachoa.khach',
   lastOrder: 'sachoa.donvuagui',
+  slip: 'sachoa.phieunhap',
 }

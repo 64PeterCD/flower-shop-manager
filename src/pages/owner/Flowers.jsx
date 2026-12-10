@@ -26,7 +26,7 @@ const matches = {
 // Mọi loại hoa của shop kèm giá bán / giá nhập từng cách bán. Bấm "Tạm hết" / "Ẩn" là bảng giá của khách đổi ngay.
 export default function Flowers() {
   const { newCount } = useOutletContext()
-  usePageTitle('Hoa & giá', newCount > 0 ? `(${newCount})` : '')
+  usePageTitle('Hàng & giá', newCount > 0 ? `(${newCount})` : '')
   const { data, loading, error, reload } = useApi(getProducts)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -60,7 +60,7 @@ export default function Flowers() {
 
   // Không bán nữa thì xóa hẳn; chỉ tạm nghỉ thì dùng "Ẩn" để còn giữ giá và ảnh.
   async function remove(product) {
-    if (!window.confirm(`Xóa hẳn "${product.name}"? Ảnh, giá và lịch sử giá của hoa này sẽ mất, không lấy lại được.\nNếu chỉ tạm không bán, hãy bấm "Ẩn khỏi bảng giá".`)) return
+    if (!window.confirm(`Xóa hẳn "${product.name}"? Ảnh và giá sẽ mất, không lấy lại được (phiếu nhập cũ vẫn giữ).\nNếu chỉ tạm không bán, hãy bấm "Ẩn khỏi bảng giá".`)) return
     setActionError('')
     try {
       await deleteProduct(product.id)
@@ -80,18 +80,18 @@ export default function Flowers() {
     <>
       <div className="page-head">
         <div>
-          <h1>Hoa &amp; giá</h1>
+          <h1>Hàng &amp; giá</h1>
           <p className="page-head__sub">
-            {total} loại hoa{counts?.soldOut ? ` · ${counts.soldOut} tạm hết` : ''}
+            {total} mặt hàng{counts?.soldOut ? ` · ${counts.soldOut} tạm hết` : ''}
             {counts?.hidden ? ` · ${counts.hidden} đang ẩn` : ''}. Khách chỉ thấy giá bán.
           </p>
         </div>
         <div className="page-head__actions">
-          <Link to="/quan-ly/doi-gia" className="btn btn--light btn--sm">
-            <Icon name="tag" size={18} /> Đổi giá nhanh
+          <Link to="/quan-ly/nhap-hang" className="btn btn--light btn--sm">
+            <Icon name="bag" size={18} /> Nhập hàng
           </Link>
           <Link to="/quan-ly/hoa/moi" className="btn btn--primary btn--sm">
-            <Icon name="plus" size={18} /> Thêm hoa
+            <Icon name="plus" size={18} /> Thêm hàng
           </Link>
         </div>
       </div>
@@ -159,7 +159,7 @@ export default function Flowers() {
                         )
                       })}
                     </span>
-                    {product.lastImportDate && <span className="owner-flower__date">Đổi giá lần cuối {formatDate(product.lastImportDate)}</span>}
+                    {product.lastImportDate && <span className="owner-flower__date">Nhập lần cuối {formatDate(product.lastImportDate)}</span>}
                   </span>
                 </Link>
                 <div className="owner-flower__toggles">

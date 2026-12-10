@@ -1,0 +1,458 @@
+import { Fragment, useEffect, useState } from 'react'
+import { Link, useOutletContext } from 'react-router'
+import { getErrorMessage } from '../../api/client.js'
+import { createImport, getImports, undoImport } from '../../api/imports.js'
+import { getProducts, setProductStatus } from '../../api/products.js'
+import ApiState from '../../components/ApiState.jsx'
+import DateField from '../../components/DateField.jsx'
+import Field from '../../components/Field.jsx'
+import Icon from '../../components/Icon.jsx'
+import MoneyInput from '../../components/MoneyInput.jsx'
+import useApi from '../../hooks/useApi.js'
+import usePageTitle from '../../hooks/usePageTitle.js'
+import { addDaysIso, formatDate, formatPrice, groupDigits, isoFromVn, marginPercent, todayIso, toDigits } from '../../utils/format.js'
+import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
+
+const todayVn = () => formatDate(todayIso())
+
+// Loại hàng trên phiếu. "Goods" là thứ có trong bảng giá; ba loại còn lại chỉ ghi tiền chi, khách không thấy.
+const GROUPS = [
+  { key: 'Goods', label: 'Hoa, hàng bán' },
+  { key: 'Supply', label: 'Vật tư, nguyên liệu', hint: 'vd: giấy gói, ruy băng, xốp cắm' },
+  { key: 'Equipment', label: 'Kệ, dụng cụ', hint: 'vd: kệ sắt, kéo, xô đựng hoa' },
+  { key: 'Other', label: 'Chi phí khác', hint: 'vd: tiền xe chở hàng' },
+]
+const groupLabel = (key) => GROUPS.find((group) => group.key === key)?.label ?? key
+const amountOf = (line) => Number(line.quantity || 0) * Number(line.cost || 0)
+const receiptAmount = (line) => line.quantity * (line.costPrice ?? 0)
+
+// Nhập hàng: lập phiếu gồm đồ vừa mua về (số lượng, giá), xem tổng tiền rồi lưu, chia theo loại.
+// Giá bán chỉ đổi khi gõ giá mới vào dòng hàng bán. App không đếm tồn kho.
+export default function Restock() {
+  const { newCount } = useOutletContext()
+  usePageTitle('Nhập hàng', newCount > 0 ? `(${newCount})` : '')
+  const products = useApi(getProducts)
+  const receipts = useApi(getImports)
+
+  // Phiếu đang ghi dở được giữ lại (kể cả khi sang trang thêm mặt hàng mới rồi quay về).
+  const [draft] = useState(() => readJson(STORAGE_KEYS.slip, null, sessionStorage))
+  const [lines, setLines] = useState(draft?.lines ?? []) // [{ key, group, optionId?, name?, quantity, cost, sale }]
+  const [info, setInfo] = useState(draft?.info ?? { dateText: todayVn(), supplier: '' })
+  const [group, setGroup] = useState('Goods')
+  const [name, setName] = useState('') // tên vật tư / đồ dùng đang gõ
+  const [query, setQuery] = useState('')
+  const [reopen, setReopen] = useState(true)
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState({ text: '', bad: false })
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    writeJson(STORAGE_KEYS.slip, lines.length > 0 ? { lines, info } : null, sessionStorage)
+  }, [lines, info])
+
+  const choices = (products.data ?? []).flatMap((product) => product.options.map((option) => ({ product, option })))
+  const choiceOf = (optionId) => choices.find((choice) => choice.option.id === optionId)
+  const keyword = query.trim().toLowerCase()
+  const found = choices.filter(({ product }) => `${product.name} ${product.flowers}`.toLowerCase().includes(keyword))
+
+  // Dòng hàng bán đã bị xóa khỏi bảng giá (phiếu ghi dở từ trước) thì bỏ.
+  const rows = lines.map((line) => ({ ...line, ...(line.optionId && choiceOf(line.optionId)) })).filter((row) => !row.optionId || row.option)
+  const total = rows.reduce((sum, row) => sum + amountOf(row), 0)
+  const soldOut = [...new Map(rows.filter((row) => row.product?.isSoldOut).map((row) => [row.product.id, row.product])).values()]
+  // Phiếu có số lượng mới là phiếu nhập (sửa giá trong thông tin hàng không tính).
+  const history = (receipts.data ?? []).filter((receipt) => receipt.lines.some((line) => line.quantity > 0))
+  const month = todayIso().slice(0, 7)
+  const monthLines = history.filter((receipt) => receipt.importDate.startsWith(month)).flatMap((receipt) => receipt.lines)
+  const monthTotals = GROUPS.map((item) => ({ ...item, total: monthLines.filter((line) => line.group === item.key).reduce((sum, line) => sum + receiptAmount(line), 0) })).filter((item) => item.total > 0)
+  // Tên vật tư đã từng nhập, để gõ vài chữ là chọn lại được.
+  const pastNames = [...new Set((receipts.data ?? []).flatMap((receipt) => receipt.lines).filter((line) => line.group === group && group !== 'Goods').map((line) => line.itemName))]
+
+  function addLine(line) {
+    setMessage({ text: '', bad: false })
+    setLines((current) => [...current, line])
+    // đợi dòng mới hiện ra rồi đưa con trỏ vào ô số lượng
+    setTimeout(() => document.getElementById(`quantity-${line.key}`)?.focus())
+  }
+
+  function add({ option }) {
+    addLine({ key: `o${option.id}`, group: 'Goods', optionId: option.id, quantity: '', cost: option.costPrice != null ? String(option.costPrice) : '', sale: '' })
+    setQuery('')
+  }
+
+  function addExtra() {
+    const itemName = name.trim()
+    if (!itemName) return
+    addLine({ key: `x${Date.now()}`, group, name: itemName, quantity: '', cost: '', sale: '' })
+    setName('')
+  }
+
+  const change = (key, field, value) => setLines((current) => current.map((line) => (line.key === key ? { ...line, [field]: value } : line)))
+  const remove = (key) => setLines((current) => current.filter((line) => line.key !== key))
+
+  async function submit(event) {
+    event.preventDefault()
+    const importDate = isoFromVn(info.dateText)
+    const today = todayIso()
+    const wrong = {}
+    if (!importDate) wrong.importDate = 'Nhập ngày dạng dd/mm/yyyy.'
+    else if (importDate > today) wrong.importDate = 'Ngày không được ở tương lai.'
+    else if (importDate < addDaysIso(today, -365)) wrong.importDate = 'Chỉ ghi lùi tối đa một năm.'
+    for (const row of rows) {
+      if (!(Number(row.quantity) > 0)) wrong[`quantity-${row.key}`] = 'Nhập số lượng.'
+      if (row.cost === '') wrong[`cost-${row.key}`] = 'Nhập giá nhập.'
+      if (row.sale !== '' && Number(row.sale) < 500) wrong[`sale-${row.key}`] = 'Tối thiểu 500đ.'
+    }
+    setErrors(wrong)
+    setMessage({ text: '', bad: false })
+    if (Object.keys(wrong).length > 0) {
+      document.getElementById(Object.keys(wrong)[0])?.focus()
+      return
+    }
+
+    setSaving(true)
+    try {
+      const receipt = await createImport({
+        importDate,
+        supplier: info.supplier.trim() || null,
+        note: null,
+        lines: rows.map((row) => ({
+          ...(row.optionId ? { optionId: row.optionId, salePrice: row.sale !== '' ? Number(row.sale) : row.option.price } : { group: row.group, name: row.name, salePrice: 0 }),
+          quantity: Number(row.quantity),
+          costPrice: Number(row.cost),
+        })),
+      })
+      setLines([])
+      setInfo({ dateText: todayVn(), supplier: '' })
+      let text = `Đã lưu phiếu ${receipt.code}: ${formatPrice(receipt.totalCost)}.`
+      if (reopen && soldOut.length > 0) {
+        try {
+          await Promise.all(soldOut.map((product) => setProductStatus(product.id, { isSoldOut: false, isHidden: product.isHidden })))
+          text += ' Hàng đang tạm hết đã được mở bán lại.'
+        } catch {
+          text += ' Chưa mở bán lại được hàng tạm hết, hãy mở ở mục Hàng & giá.'
+        }
+      }
+      setMessage({ text, bad: false })
+      products.reload()
+      receipts.reload()
+      window.scrollTo(0, 0)
+    } catch (failure) {
+      setMessage({ text: getErrorMessage(failure), bad: true })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function undo(receipt) {
+    if (!window.confirm(`Xóa phiếu ${receipt.code}? Giá nhập và giá bán quay về như trước phiếu này.`)) return
+    setSaving(true)
+    setMessage({ text: '', bad: false })
+    try {
+      await undoImport(receipt.id)
+      products.reload()
+      receipts.reload()
+    } catch (failure) {
+      setMessage({ text: getErrorMessage(failure), bad: true })
+      window.scrollTo(0, 0)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="restock">
+      <div className="page-head">
+        <div>
+          <h1>Nhập hàng</h1>
+          <p className="page-head__sub">Đồ mua về: chọn loại, thêm vào phiếu, ghi số lượng và giá, rồi lưu.</p>
+        </div>
+      </div>
+
+      {message.text && (
+        <p className={`notice ${message.bad ? 'notice--bad' : 'notice--ok'}`} role={message.bad ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
+
+      <ApiState loading={products.loading && !products.data} error={products.data ? null : products.error} onRetry={products.reload} />
+
+      {products.data && (
+        <form onSubmit={submit} noValidate>
+          <section className="panel restock__block" aria-labelledby="slip-title">
+            <h2 id="slip-title">Phiếu nhập mới</h2>
+            <div className="form__row">
+              <div className={`field ${errors.importDate ? 'field--invalid' : ''}`}>
+                <label htmlFor="importDate">Ngày nhập</label>
+                <DateField id="importDate" value={info.dateText} max={todayIso()} onChange={(dateText) => setInfo((current) => ({ ...current, dateText }))} />
+                {errors.importDate && <span className="field__error">{errors.importDate}</span>}
+              </div>
+              <Field id="supplier" label="Nhập từ đâu (không bắt buộc)">
+                <input id="supplier" maxLength={120} placeholder="vd: chợ hoa Đà Lạt" value={info.supplier} onChange={(event) => setInfo((current) => ({ ...current, supplier: event.target.value }))} />
+              </Field>
+            </div>
+
+            <div className="field">
+              <span className="field-label" id="group-label">
+                Bạn nhập loại nào?
+              </span>
+              <div className="chips" role="group" aria-labelledby="group-label">
+                {GROUPS.map((item) => (
+                  <button key={item.key} type="button" className="chip chip--small" aria-pressed={group === item.key} onClick={() => setGroup(item.key)}>
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {group === 'Goods' ? (
+              <>
+                {choices.length > 0 && (
+                  <>
+                    <div className="menu-search">
+                      <Icon name="search" size={20} />
+                      <input type="search" aria-label="Tìm hàng để thêm vào phiếu" placeholder="Tìm để thêm vào phiếu..." value={query} onChange={(event) => setQuery(event.target.value)} />
+                    </div>
+                    <ul className="restock__choices">
+                      {found.map((choice) => {
+                        const added = lines.some((line) => line.optionId === choice.option.id)
+                        return (
+                          <li key={choice.option.id}>
+                            <button type="button" disabled={added} onClick={() => add(choice)}>
+                              <span>
+                                {choice.product.name} <small>({choice.option.name})</small>
+                                {choice.product.isSoldOut && <span className="badge badge--warn">Tạm hết</span>}
+                              </span>
+                              <Icon name={added ? 'check' : 'plus'} size={18} />
+                            </button>
+                          </li>
+                        )
+                      })}
+                      {found.length === 0 && <li className="muted">Chưa có mặt hàng này, bấm “Thêm mặt hàng mới” bên dưới.</li>}
+                    </ul>
+                  </>
+                )}
+                <div className="restock__links">
+                  <Link to="/quan-ly/hoa/moi?ve=nhap-hang" className="btn btn--light btn--sm">
+                    <Icon name="plus" size={18} /> Thêm mặt hàng mới
+                  </Link>
+                  <Link to="/quan-ly/hoa">Sửa, ẩn, xóa mặt hàng</Link>
+                </div>
+              </>
+            ) : (
+              <div className="restock__extra">
+                <label htmlFor="extra-name">Tên món ({GROUPS.find((item) => item.key === group).hint})</label>
+                <div>
+                  <input
+                    id="extra-name"
+                    list="past-names"
+                    maxLength={120}
+                    autoComplete="off"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return
+                      event.preventDefault()
+                      addExtra()
+                    }}
+                  />
+                  <button type="button" className="btn btn--dark btn--sm" disabled={!name.trim()} onClick={addExtra}>
+                    <Icon name="plus" size={18} /> Thêm vào phiếu
+                  </button>
+                </div>
+                <datalist id="past-names">
+                  {pastNames.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+            )}
+          </section>
+
+          {rows.length > 0 && (
+            <>
+              <ul className="restock__lines">
+                {rows.map((row) => {
+                  const { key, product, option } = row
+                  const margin = option && row.cost !== '' ? marginPercent(row.sale !== '' ? Number(row.sale) : option.price, Number(row.cost)) : null
+                  const unit = option?.unit
+                  return (
+                    <li key={key} className="panel restock__line">
+                      <div className="restock__line-head">
+                        <strong>
+                          {option ? (
+                            <>
+                              {product.name} <small>({option.name})</small>
+                            </>
+                          ) : (
+                            <>
+                              {row.name} <span className="badge">{groupLabel(row.group)}</span>
+                            </>
+                          )}
+                        </strong>
+                        <button type="button" className="link-button link-button--danger" onClick={() => remove(key)}>
+                          Bỏ
+                        </button>
+                      </div>
+                      <div className="restock__inputs">
+                        <Cell id={`quantity-${key}`} label={unit ? `Số ${unit}` : 'Số lượng'} error={errors[`quantity-${key}`]}>
+                          <input
+                            id={`quantity-${key}`}
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={row.quantity}
+                            onChange={(event) => change(key, 'quantity', toDigits(event.target.value).slice(0, 5))}
+                          />
+                        </Cell>
+                        <Cell id={`cost-${key}`} label={unit ? `Giá nhập 1 ${unit}` : 'Đơn giá'} error={errors[`cost-${key}`]}>
+                          <MoneyInput id={`cost-${key}`} value={row.cost} onChange={(value) => change(key, 'cost', value.slice(0, 9))} />
+                        </Cell>
+                        {option && (
+                          <Cell id={`sale-${key}`} label="Giá bán (để trống: giữ)" error={errors[`sale-${key}`]}>
+                            <MoneyInput id={`sale-${key}`} value={row.sale} placeholder={groupDigits(String(option.price))} onChange={(value) => change(key, 'sale', value.slice(0, 9))} />
+                          </Cell>
+                        )}
+                      </div>
+                      <p className="restock__sum">
+                        <span className={margin !== null && margin < 20 ? 'price-row__margin--low' : 'muted'}>{margin !== null && `lãi ${margin}%`}</span>
+                        <span>
+                          Thành tiền <strong>{formatPrice(amountOf(row))}</strong>
+                        </span>
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {rows.some((row) => row.optionId) && <BundleCalculator />}
+
+              {soldOut.length > 0 && (
+                <label className="check">
+                  <input type="checkbox" checked={reopen} onChange={(event) => setReopen(event.target.checked)} />
+                  Mở bán lại hàng đang tạm hết sau khi lưu
+                </label>
+              )}
+
+              <div className="save-bar">
+                <div className="save-bar__inner">
+                  <p className="save-bar__summary">
+                    {rows.length} dòng · Tổng <strong>{formatPrice(total)}</strong>
+                  </p>
+                  <button type="submit" className="btn btn--primary" disabled={saving}>
+                    {saving ? 'Đang lưu...' : 'Lưu phiếu nhập'}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </form>
+      )}
+
+      {history.length > 0 && (
+        <section aria-labelledby="history-title">
+          <h2 id="history-title" className="restock__history-title">
+            Phiếu nhập gần đây
+          </h2>
+          {monthTotals.length > 0 && (
+            <dl className="panel restock__month">
+              <dt>Chi tháng này</dt>
+              <dd>
+                <strong>{formatPrice(monthTotals.reduce((sum, item) => sum + item.total, 0))}</strong>
+              </dd>
+              {monthTotals.map((item) => (
+                <Fragment key={item.key}>
+                  <dt>{item.label}</dt>
+                  <dd>{formatPrice(item.total)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+          <ul className="restock__lines">
+            {history.slice(0, 30).map((receipt) => (
+              <li key={receipt.id} className="panel">
+                <details className="restock__receipt">
+                  <summary>
+                    <span>
+                      <strong>{formatDate(receipt.importDate)}</strong>
+                      <small>
+                        {receipt.code}
+                        {receipt.supplier && ` · ${receipt.supplier}`}
+                      </small>
+                    </span>
+                    <strong>{formatPrice(receipt.totalCost)}</strong>
+                  </summary>
+                  {GROUPS.filter((item) => receipt.lines.some((line) => line.group === item.key)).map((item) => (
+                    <div key={item.key}>
+                      <h3>{item.label}</h3>
+                      <ul>
+                        {receipt.lines
+                          .filter((line) => line.group === item.key)
+                          .map((line) => (
+                            <li key={line.id}>
+                              <span>
+                                {line.quantity} × {line.itemName} {line.optionName && <small>({line.optionName})</small>}
+                              </span>
+                              <span>{formatPrice(receiptAmount(line))}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  ))}
+                  {receipt.canUndo && (
+                    <button type="button" className="link-button link-button--danger" disabled={saving} onClick={() => undo(receipt)}>
+                      Xóa phiếu này
+                    </button>
+                  )}
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Cell({ id, label, error, children }) {
+  return (
+    <div className={`price-input ${error ? 'field--invalid' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error && <span className="field__error">{error}</span>}
+    </div>
+  )
+}
+
+// Mua cả bó ở chợ (vd 300.000đ bó 50 cành) → giá nhập 1 cành.
+function BundleCalculator() {
+  const [price, setPrice] = useState('')
+  const [count, setCount] = useState('')
+  const each = price && Number(count) > 0 ? Math.round(Number(price) / Number(count)) : null
+  return (
+    <details className="calc">
+      <summary>Mua cả bó? Tính giá nhập 1 cành</summary>
+      <div className="calc__body">
+        <div className="price-input">
+          <label htmlFor="calc-price">Giá cả bó</label>
+          <MoneyInput id="calc-price" value={price} onChange={setPrice} />
+        </div>
+        <span className="calc__op" aria-hidden="true">
+          ÷
+        </span>
+        <div className="price-input">
+          <label htmlFor="calc-count">Số cành</label>
+          <input id="calc-count" type="text" inputMode="numeric" autoComplete="off" value={count} onChange={(event) => setCount(toDigits(event.target.value).slice(0, 4))} />
+        </div>
+        <p className="calc__result" aria-live="polite">
+          {each !== null ? (
+            <>
+              = <strong>{formatPrice(each)}</strong> / cành
+            </>
+          ) : (
+            'Gõ giá bó và số cành'
+          )}
+        </p>
+      </div>
+    </details>
+  )
+}

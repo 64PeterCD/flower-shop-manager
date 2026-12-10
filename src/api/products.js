@@ -18,8 +18,6 @@ export const setProductStatus = (id, body) => api.put(`/products/${id}/status`, 
 
 export const deleteProduct = (id) => api.delete(`/products/${id}`)
 
-// GET /api/products/3/history -> lịch sử giá
-export const getPriceHistory = (id) => api.get(`/products/${id}/history`).then((res) => res.data)
 
 // POST /api/uploads/image (multipart, trường "file") -> { url }
 export function uploadImage(blob) {

@@ -9,7 +9,7 @@ export default function ShopHeader({ shop, children, compact = false, contact = 
     <header className={`shop-head ${compact ? 'shop-head--compact' : ''}`}>
       <div className="shop-head__inner">
         <div className="shop-head__brand">
-          <BrandMark size={compact ? 32 : 42} />
+          <BrandMark size={compact ? 36 : 52} logo={shop?.logoUrl} />
           <div>
             <p className="shop-head__name">{shop?.name ?? 'Sắc Hoa'}</p>
             {!compact && shop?.tagline && <p className="shop-head__tagline">{shop.tagline}</p>}

@@ -46,3 +46,7 @@ export default function useMenu() {
 export function cachedShopName() {
   return readJson(STORAGE_KEYS.menu)?.data?.shop?.name ?? 'Sắc Hoa'
 }
+
+export function cachedShopLogo() {
+  return readJson(STORAGE_KEYS.menu)?.data?.shop?.logoUrl ?? null
+}

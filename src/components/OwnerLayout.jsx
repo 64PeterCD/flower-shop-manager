@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
+import { getShop } from '../api/shop.js'
+import useApi from '../hooks/useApi.js'
 import useAuth from '../hooks/useAuth.js'
-import { cachedShopName } from '../hooks/useMenu.js'
+import { cachedShopLogo, cachedShopName } from '../hooks/useMenu.js'
 import useNewOrders from '../hooks/useNewOrders.js'
 import BrandMark from './BrandMark.jsx'
 import Icon from './Icon.jsx'
@@ -8,8 +11,9 @@ import '../pages/owner/Owner.css'
 
 const NAV = [
   { to: '/quan-ly', end: true, icon: 'list', label: 'Đơn hàng', short: 'Đơn', badge: true },
-  { to: '/quan-ly/hoa', icon: 'flower', label: 'Hoa & giá', short: 'Hoa & giá' },
-  { to: '/quan-ly/doi-gia', icon: 'tag', label: 'Hoa về, đổi giá', short: 'Đổi giá' },
+  { to: '/quan-ly/hoa', icon: 'flower', label: 'Hàng & giá', short: 'Hàng & giá' },
+  { to: '/quan-ly/nhap-hang', icon: 'bag', label: 'Nhập hàng', short: 'Nhập hàng' },
+  { to: '/quan-ly/doanh-thu', icon: 'history', label: 'Doanh thu', short: 'Doanh thu' },
   { to: '/quan-ly/shop', icon: 'store', label: 'Thông tin shop', short: 'Shop' },
 ]
 
@@ -19,7 +23,15 @@ export default function OwnerLayout() {
   const { user } = useAuth()
   const { count, refresh } = useNewOrders()
   const navigate = useNavigate()
-  const shopName = cachedShopName()
+  // Tên và logo shop; trang Thông tin shop báo 'sachoa:shop' sau khi lưu để khung đổi theo ngay.
+  const { data: shop, reload: reloadShop } = useApi(getShop)
+  const shopName = shop?.name ?? cachedShopName()
+  const logo = shop ? shop.logoUrl : cachedShopLogo()
+
+  useEffect(() => {
+    window.addEventListener('sachoa:shop', reloadShop)
+    return () => window.removeEventListener('sachoa:shop', reloadShop)
+  }, [reloadShop])
 
   function showToCustomer() {
     const root = document.documentElement
@@ -37,7 +49,7 @@ export default function OwnerLayout() {
     <div className="owner">
       <aside className="owner-side">
         <div className="owner-side__brand">
-          <BrandMark size={36} />
+          <BrandMark size={44} logo={logo} />
           <div>
             <p className="owner-side__shop">{shopName}</p>
             <p className="owner-side__user">{user?.displayName}</p>
@@ -51,10 +63,6 @@ export default function OwnerLayout() {
               {item.badge && badge}
             </NavLink>
           ))}
-          <NavLink to="/quan-ly/lich-su">
-            <Icon name="history" size={20} />
-            <span>Lịch sử đổi giá</span>
-          </NavLink>
         </nav>
         <div className="owner-side__foot">
           <button type="button" className="btn btn--primary btn--block" onClick={showToCustomer}>
@@ -68,7 +76,7 @@ export default function OwnerLayout() {
 
       <header className="owner-top">
         <div className="owner-top__brand">
-          <BrandMark size={30} />
+          <BrandMark size={34} logo={logo} />
           <span>{shopName}</span>
         </div>
         <button type="button" className="btn btn--primary btn--sm" onClick={showToCustomer}>

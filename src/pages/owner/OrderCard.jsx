@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
 import { deleteOrder, updateOrder } from '../../api/orders.js'
 import Icon from '../../components/Icon.jsx'
+import MoneyInput from '../../components/MoneyInput.jsx'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import { telLink, zaloLink } from '../../utils/contact.js'
 import { formatDateTime, formatPhone, formatPrice } from '../../utils/format.js'
@@ -21,6 +22,10 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
   const [error, setError] = useState('')
   const [editingNote, setEditingNote] = useState(false)
   const [shopNote, setShopNote] = useState(order.shopNote ?? '')
+  // Số tiền thật thu: null = không đang sửa; paying = đang sửa vì vừa bấm "Đã nhận tiền".
+  const [amount, setAmount] = useState(null)
+  const [paying, setPaying] = useState(false)
+  const expected = order.finalAmount ?? order.itemsTotal + (order.budget ?? 0)
 
   const delivery = order.fulfillment === 'Delivery'
   const atShop = order.fulfillment === 'AtShop'
@@ -45,12 +50,22 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
         isPaid: order.isPaid,
         ...changes,
       })
+      setAmount(null)
+      setBusy(false)
       onChanged()
     } catch (failure) {
       setError(getErrorMessage(failure))
       setBusy(false)
     }
   }
+
+  function editAmount(forPayment) {
+    setPaying(forPayment)
+    setAmount(expected > 0 ? String(expected) : '')
+  }
+
+  // Đơn làm theo ý (hoặc chưa có giá) thì hỏi số tiền trước khi đánh dấu đã thu.
+  const pay = () => (order.finalAmount == null && (order.budget || order.itemsTotal === 0) ? editAmount(true) : save({ isPaid: true }))
 
   function advance() {
     if (atShop && !order.isPaid && !window.confirm('Đơn này chưa đánh dấu đã thu tiền. Vẫn chuyển sang Xong?')) return
@@ -116,6 +131,12 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
           </li>
         )}
       </ul>
+
+      {order.finalAmount != null && (
+        <p className="order__final">
+          Số tiền thu: <strong>{formatPrice(order.finalAmount)}</strong>
+        </p>
+      )}
 
       <div className="order__who">
         <div>
@@ -186,6 +207,11 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
             )
           )}
           <div className="order__more">
+            {order.status !== 'Cancelled' && (
+              <button type="button" className="link-button" onClick={() => editAmount(false)}>
+                Sửa số tiền
+              </button>
+            )}
             {!editingNote && (
               <button type="button" className="link-button" onClick={() => setEditingNote(true)}>
                 {order.shopNote ? 'Sửa ghi chú' : 'Thêm ghi chú'}
@@ -226,6 +252,21 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
         </p>
       )}
 
+      {amount !== null && (
+        <div className="order__shopnote">
+          <label htmlFor={`tien-${order.id}`}>Số tiền thật thu (để trống là theo bảng giá)</label>
+          <MoneyInput id={`tien-${order.id}`} value={amount} onChange={setAmount} />
+          <div className="order__shopnote-actions">
+            <button type="button" className="btn btn--dark btn--sm" disabled={busy} onClick={() => save({ finalAmount: Number(amount), ...(paying && { isPaid: true }) })}>
+              {paying ? 'Lưu và đã nhận tiền' : 'Lưu số tiền'}
+            </button>
+            <button type="button" className="link-button" onClick={() => setAmount(null)}>
+              Thôi
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="order__actions">
         {step && (
           <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={advance}>
@@ -233,7 +274,7 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
           </button>
         )}
         {!order.isPaid && order.status !== 'Cancelled' && (
-          <button type="button" className="btn btn--dark btn--sm" disabled={busy} onClick={() => save({ isPaid: true })}>
+          <button type="button" className="btn btn--dark btn--sm" disabled={busy} onClick={pay}>
             Đã nhận tiền
           </button>
         )}

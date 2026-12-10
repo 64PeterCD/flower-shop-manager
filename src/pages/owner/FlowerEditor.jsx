@@ -58,7 +58,7 @@ export default function FlowerEditor() {
 function BackLink() {
   return (
     <Link to="/quan-ly/hoa" className="back-link">
-      <Icon name="back" size={18} /> Hoa &amp; giá
+      <Icon name="back" size={18} /> Hàng &amp; giá
     </Link>
   )
 }
@@ -136,7 +136,7 @@ function EditorForm({ categories, units, product }) {
 
   function validate() {
     const found = {
-      name: form.name.trim() ? '' : 'Vui lòng nhập tên hoa.',
+      name: form.name.trim() ? '' : 'Vui lòng nhập tên hàng.',
       categoryId: form.categoryId ? '' : 'Vui lòng chọn nhóm.',
       options: form.options.length === 0 ? 'Cần ít nhất một cách bán có giá.' : '',
     }
@@ -184,7 +184,8 @@ function EditorForm({ categories, units, product }) {
     try {
       if (isNew) await createProduct(body)
       else await updateProduct(product.id, body)
-      navigate('/quan-ly/hoa')
+      // Đang lập phiếu nhập thì quay lại phiếu.
+      navigate(new URLSearchParams(window.location.search).get('ve') === 'nhap-hang' ? '/quan-ly/nhap-hang' : '/quan-ly/hoa')
     } catch (failure) {
       setErrors(getFieldErrors(failure))
       setSubmitError(getErrorMessage(failure))
@@ -193,7 +194,7 @@ function EditorForm({ categories, units, product }) {
   }
 
   async function remove() {
-    if (!window.confirm(`Xóa hẳn "${product.name}"? Lịch sử giá của hoa này cũng mất.\nNếu chỉ tạm không bán, hãy bật "Ẩn khỏi bảng giá".`)) return
+    if (!window.confirm(`Xóa hẳn "${product.name}"? Phiếu nhập cũ vẫn được giữ.\nNếu chỉ tạm không bán, hãy bật "Ẩn khỏi bảng giá".`)) return
     setSaving(true)
     try {
       await deleteProduct(product.id)
@@ -210,12 +211,7 @@ function EditorForm({ categories, units, product }) {
     <form className="editor" onSubmit={submit} noValidate>
       <BackLink />
       <div className="page-head">
-        <h1>{isNew ? 'Thêm hoa' : product.name}</h1>
-        {!isNew && (
-          <Link to={`/quan-ly/hoa/${product.id}/lich-su-gia`} className="btn btn--light btn--sm">
-            <Icon name="history" size={18} /> Lịch sử giá
-          </Link>
-        )}
+        <h1>{isNew ? 'Thêm mặt hàng' : product.name}</h1>
       </div>
 
       <section className="panel editor__photo">
@@ -257,7 +253,7 @@ function EditorForm({ categories, units, product }) {
       </section>
 
       <section className="panel editor__fields">
-        <Field id="name" label="Tên hoa" error={errors.name}>
+        <Field id="name" label="Tên hàng" error={errors.name}>
           <input id="name" name="name" maxLength={120} placeholder="vd: Hồng đỏ Đà Lạt" value={form.name} onChange={onInput} />
         </Field>
         <div className={`field ${errors.categoryId ? 'field--invalid' : ''}`}>

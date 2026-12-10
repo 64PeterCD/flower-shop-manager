@@ -7,9 +7,8 @@ import NotFound from './pages/NotFound.jsx'
 import FlowerEditor from './pages/owner/FlowerEditor.jsx'
 import Flowers from './pages/owner/Flowers.jsx'
 import Orders from './pages/owner/Orders.jsx'
-import PriceHistory from './pages/owner/PriceHistory.jsx'
-import PriceLog from './pages/owner/PriceLog.jsx'
-import PriceUpdate from './pages/owner/PriceUpdate.jsx'
+import Restock from './pages/owner/Restock.jsx'
+import Sales from './pages/owner/Sales.jsx'
 import ShopSettings from './pages/owner/ShopSettings.jsx'
 import Checkout from './pages/shop/Checkout.jsx'
 import Menu from './pages/shop/Menu.jsx'
@@ -40,9 +39,10 @@ export default function App() {
           <Route path="hoa" element={<Flowers />} />
           <Route path="hoa/moi" element={<FlowerEditor />} />
           <Route path="hoa/:productId" element={<FlowerEditor />} />
-          <Route path="hoa/:productId/lich-su-gia" element={<PriceHistory />} />
-          <Route path="doi-gia" element={<PriceUpdate />} />
-          <Route path="lich-su" element={<PriceLog />} />
+          <Route path="nhap-hang" element={<Restock />} />
+          <Route path="doi-gia" element={<Navigate to="/quan-ly/nhap-hang" replace />} />
+          <Route path="doanh-thu" element={<Sales />} />
+          <Route path="lich-su" element={<Navigate to="/quan-ly/nhap-hang" replace />} />
           <Route path="shop" element={<ShopSettings />} />
         </Route>
 

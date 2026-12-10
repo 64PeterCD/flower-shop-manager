@@ -4,10 +4,12 @@ import { assetUrl, getErrorMessage, getFieldErrors } from '../../api/client.js'
 import { uploadImage } from '../../api/products.js'
 import { getShop, updateShop } from '../../api/shop.js'
 import ApiState from '../../components/ApiState.jsx'
+import BrandMark from '../../components/BrandMark.jsx'
 import Field from '../../components/Field.jsx'
 import Icon from '../../components/Icon.jsx'
 import PasswordInput from '../../components/PasswordInput.jsx'
 import Switch from '../../components/Switch.jsx'
+import VietQr from '../../components/VietQr.jsx'
 import useApi from '../../hooks/useApi.js'
 import useAuth from '../../hooks/useAuth.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
@@ -16,14 +18,16 @@ import { focusFirstInvalid } from '../../utils/focus.js'
 import { formatPhone } from '../../utils/format.js'
 import { resizeImage } from '../../utils/image.js'
 import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
+import { BANKS } from '../../utils/vietqr.js'
 import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
 
-const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote', 'paymentQrUrl', 'paymentInfo']
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount']
 
 // Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
 function rememberShop(shop) {
   const cached = readJson(STORAGE_KEYS.menu)
   if (cached?.data) writeJson(STORAGE_KEYS.menu, { ...cached, data: { ...cached.data, shop } })
+  window.dispatchEvent(new Event('sachoa:shop'))
 }
 
 // Thông tin shop khách thấy trên bảng giá, link gửi khách, bật / tắt nhận đơn, mã QR nhận tiền, mật khẩu chủ shop.
@@ -103,6 +107,8 @@ function ShopForm({ shop }) {
   const [saving, setSaving] = useState(false)
   const [paymentMessage, setPaymentMessage] = useState({ text: '', bad: false })
   const qrInput = useRef(null)
+  const logoInput = useRef(null)
+  const [logoMessage, setLogoMessage] = useState({ text: '', bad: false })
 
   const onInput = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
 
@@ -115,8 +121,11 @@ function ShopForm({ shop }) {
       address: values.address.trim() || null,
       openingHours: values.openingHours.trim() || null,
       deliveryNote: values.deliveryNote.trim() || null,
+      logoUrl: values.logoUrl || null,
       paymentQrUrl: values.paymentQrUrl || null,
       paymentInfo: values.paymentInfo.trim() || null,
+      bankBin: values.bankBin || null,
+      bankAccount: values.bankAccount.replace(/\s/g, '') || null,
       acceptingOrders: values.acceptingOrders,
       deliveryEnabled: values.deliveryEnabled,
     }
@@ -152,6 +161,15 @@ function ShopForm({ shop }) {
     if (ok) setForm((current) => ({ ...current, ...changes }))
   }
 
+  function saveBank() {
+    const bankAccount = form.bankAccount.replace(/\s/g, '')
+    if (Boolean(form.bankBin) !== Boolean(bankAccount) || (bankAccount && !/^[A-Za-z0-9]{4,19}$/.test(bankAccount))) {
+      setPaymentMessage({ text: 'Chọn ngân hàng và nhập số tài khoản 4 đến 19 ký tự, hoặc để trống cả hai.', bad: true })
+      return
+    }
+    savePayment({ bankBin: form.bankBin, bankAccount }, bankAccount ? 'Đã lưu. Hãy quét thử mã bên dưới.' : 'Đã bỏ tài khoản.')
+  }
+
   async function pickQr(event) {
     const file = event.target.files?.[0]
     event.target.value = '' // chọn lại đúng ảnh đó vẫn nhận
@@ -163,6 +181,24 @@ function ShopForm({ shop }) {
       await savePayment({ paymentQrUrl: url }, 'Đã lưu mã QR. Khách mua tại shop sẽ thấy mã này.')
     } catch (failure) {
       setPaymentMessage({ text: getErrorMessage(failure), bad: true })
+      setSaving(false)
+    }
+  }
+
+  async function saveLogo(logoUrl, successText) {
+    if (await save({ ...saved, logoUrl }, successText, setLogoMessage)) setForm((current) => ({ ...current, logoUrl }))
+  }
+
+  async function pickLogo(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setSaving(true)
+    setLogoMessage({ text: 'Đang tải ảnh...', bad: false })
+    try {
+      await saveLogo(await uploadImage(await resizeImage(file, 400, 0.92)), 'Đã đổi logo.')
+    } catch (failure) {
+      setLogoMessage({ text: getErrorMessage(failure), bad: true })
       setSaving(false)
     }
   }
@@ -184,6 +220,32 @@ function ShopForm({ shop }) {
 
   return (
     <>
+      <section className="panel settings-section" aria-labelledby="logo-title">
+        <h2 id="logo-title" className="editor__title">
+          <Icon name="camera" size={20} /> Logo của shop
+        </h2>
+        <div className="logo-row">
+          <BrandMark size={84} logo={form.logoUrl} />
+          <p className="muted">Hiện ở đầu bảng giá khách xem và trong trang quản lý. Ảnh vuông là đẹp nhất.</p>
+        </div>
+        <input ref={logoInput} type="file" accept="image/*" hidden onChange={pickLogo} />
+        <div className="settings-actions">
+          <button type="button" className="btn btn--dark btn--sm" disabled={saving} onClick={() => logoInput.current?.click()}>
+            <Icon name="camera" size={18} /> {form.logoUrl ? 'Đổi logo' : 'Chọn ảnh logo'}
+          </button>
+          {form.logoUrl && (
+            <button type="button" className="link-button" disabled={saving} onClick={() => saveLogo('', 'Đã dùng lại hình mặc định.')}>
+              Dùng hình mặc định
+            </button>
+          )}
+        </div>
+        {logoMessage.text && (
+          <p className={logoMessage.bad ? 'field__error' : 'form-ok'} role={logoMessage.bad ? 'alert' : 'status'}>
+            {logoMessage.text}
+          </p>
+        )}
+      </section>
+
       <section className="panel settings-section" aria-labelledby="orders-title">
         <h2 id="orders-title" className="editor__title">
           <Icon name="bag" size={20} /> Nhận đơn online
@@ -213,8 +275,37 @@ function ShopForm({ shop }) {
           <Icon name="tag" size={20} /> Nhận tiền chuyển khoản
         </h2>
         <p className="muted">
-          Khách đặt tại shop sẽ thấy mã QR này cùng số tiền cần trả. Lấy ảnh QR trong app ngân hàng (mục “QR nhận tiền”). Chưa có mã thì khách được báo trả tiền mặt.
+          Chọn ngân hàng và nhập số tài khoản: khách đặt tại shop sẽ có mã QR điền sẵn số tiền và mã đơn. Để trống hết thì khách được báo trả tiền mặt.
         </p>
+        <div className="form__row">
+          <Field id="bankBin" label="Ngân hàng">
+            <select id="bankBin" name="bankBin" value={form.bankBin} onChange={onInput}>
+              <option value="">Chưa chọn</option>
+              {BANKS.map(([bin, name]) => (
+                <option key={bin} value={bin}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="bankAccount" label="Số tài khoản">
+            <input id="bankAccount" name="bankAccount" inputMode="numeric" autoComplete="off" maxLength={24} value={form.bankAccount} onChange={onInput} />
+          </Field>
+        </div>
+        <div className="settings-actions">
+          <button type="button" className="btn btn--dark btn--sm" disabled={saving} onClick={saveBank}>
+            Lưu tài khoản
+          </button>
+        </div>
+        {saved.bankBin && saved.bankAccount && (
+          <>
+            <VietQr bin={saved.bankBin} account={saved.bankAccount} className="qr-preview" />
+            <p className="notice notice--warn">
+              Quét thử bằng app ngân hàng và kiểm tra <strong>đúng tên chủ tài khoản của bạn</strong> trước khi cho khách dùng (không cần chuyển tiền).
+            </p>
+          </>
+        )}
+        <p className="muted">Ngân hàng không có trong danh sách (hoặc dùng ví điện tử) thì tải ảnh QR của bạn lên thay; ảnh này không điền sẵn số tiền.</p>
         {form.paymentQrUrl && <img className="qr-preview" src={assetUrl(form.paymentQrUrl)} alt="Mã QR nhận tiền đang dùng" />}
         <input ref={qrInput} type="file" accept="image/*" hidden onChange={pickQr} />
         <div className="settings-actions">
@@ -232,12 +323,12 @@ function ShopForm({ shop }) {
             </button>
           )}
         </div>
-        <Field id="paymentInfo" label="Ngân hàng, số tài khoản, tên chủ tài khoản" hint="Hiện dưới mã QR để khách đối chiếu.">
+        <Field id="paymentInfo" label="Ghi chú chuyển khoản (không bắt buộc)" hint="vd: tên chủ tài khoản, để khách đối chiếu.">
           <textarea id="paymentInfo" name="paymentInfo" rows={2} maxLength={200} value={form.paymentInfo} onChange={onInput} />
         </Field>
         <div className="settings-actions">
-          <button type="button" className="btn btn--light btn--sm" disabled={saving} onClick={() => savePayment({ paymentInfo: form.paymentInfo }, 'Đã lưu thông tin chuyển khoản.')}>
-            Lưu thông tin chuyển khoản
+          <button type="button" className="btn btn--light btn--sm" disabled={saving} onClick={() => savePayment({ paymentInfo: form.paymentInfo }, 'Đã lưu ghi chú.')}>
+            Lưu ghi chú
           </button>
         </div>
         {paymentMessage.text && (
