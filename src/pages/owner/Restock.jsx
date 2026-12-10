@@ -154,7 +154,7 @@ export default function Restock() {
           await Promise.all(soldOut.map((product) => setProductStatus(product.id, { isSoldOut: false, isHidden: product.isHidden })))
           text += ' Hàng đang tạm hết đã được mở bán lại.'
         } catch {
-          text += ' Chưa mở bán lại được hàng tạm hết, hãy mở ở mục Hàng & giá.'
+          text += ' Chưa mở bán lại được hàng tạm hết, hãy mở ở mục Hàng và giá.'
         }
       }
       setMessage({ text, bad: false })

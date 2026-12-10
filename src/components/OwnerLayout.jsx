@@ -11,7 +11,7 @@ import '../pages/owner/Owner.css'
 
 const NAV = [
   { to: '/quan-ly', end: true, icon: 'list', label: 'Đơn hàng', short: 'Đơn', badge: true },
-  { to: '/quan-ly/hoa', icon: 'flower', label: 'Hàng & giá', short: 'Hàng & giá' },
+  { to: '/quan-ly/hoa', icon: 'flower', label: 'Hàng và giá', short: 'Hàng và giá' },
   { to: '/quan-ly/nhap-hang', icon: 'bag', label: 'Nhập hàng', short: 'Nhập hàng' },
   { to: '/quan-ly/doanh-thu', icon: 'history', label: 'Doanh thu', short: 'Doanh thu' },
   { to: '/quan-ly/shop', icon: 'store', label: 'Thông tin shop', short: 'Shop' },

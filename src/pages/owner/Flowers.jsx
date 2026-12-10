@@ -26,7 +26,7 @@ const matches = {
 // Mọi loại hoa của shop kèm giá bán / giá nhập từng cách bán. Bấm "Tạm hết" / "Ẩn" là bảng giá của khách đổi ngay.
 export default function Flowers() {
   const { newCount } = useOutletContext()
-  usePageTitle('Hàng & giá', newCount > 0 ? `(${newCount})` : '')
+  usePageTitle('Hàng và giá', newCount > 0 ? `(${newCount})` : '')
   const { data, loading, error, reload } = useApi(getProducts)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -80,7 +80,7 @@ export default function Flowers() {
     <>
       <div className="page-head">
         <div>
-          <h1>Hàng &amp; giá</h1>
+          <h1>Hàng và giá</h1>
           <p className="page-head__sub">
             {total} mặt hàng{counts?.soldOut ? ` · ${counts.soldOut} tạm hết` : ''}
             {counts?.hidden ? ` · ${counts.hidden} đang ẩn` : ''}. Khách chỉ thấy giá bán.

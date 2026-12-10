@@ -58,7 +58,7 @@ export default function FlowerEditor() {
 function BackLink() {
   return (
     <Link to="/quan-ly/hoa" className="back-link">
-      <Icon name="back" size={18} /> Hàng &amp; giá
+      <Icon name="back" size={18} /> Hàng và giá
     </Link>
   )
 }
