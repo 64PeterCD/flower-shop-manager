@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { getSales } from '../../api/reports.js'
 import ApiState from '../../components/ApiState.jsx'
+import Icon from '../../components/Icon.jsx'
 import useApi from '../../hooks/useApi.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { addDaysIso, formatDate, formatPrice, todayIso } from '../../utils/format.js'
+import RangeCalendar from './RangeCalendar.jsx'
 
 function rangeOf(key) {
   const today = todayIso()
@@ -28,7 +30,20 @@ export default function Sales() {
   const { newCount } = useOutletContext()
   usePageTitle('Doanh thu', newCount > 0 ? `(${newCount})` : '')
   const [range, setRange] = useState('today')
-  const [from, to] = rangeOf(range)
+  const [custom, setCustom] = useState(null) // [from, to] tự chọn trên lịch
+  const [picking, setPicking] = useState(false)
+  const [from, to] = range === 'custom' ? custom : rangeOf(range)
+
+  function choose(key) {
+    setRange(key)
+    setPicking(false)
+  }
+
+  function pickRange(days) {
+    setCustom(days)
+    setRange('custom')
+    setPicking(false)
+  }
   const { data, loading, error, reload } = useApi(() => getSales(from, to), [from, to])
   const best = Math.max(1, ...(data?.days ?? []).map((day) => day.total))
 
@@ -43,11 +58,17 @@ export default function Sales() {
 
       <div className="chips sales-ranges" role="group" aria-label="Khoảng thời gian">
         {RANGES.map(([key, label]) => (
-          <button key={key} type="button" className="chip chip--small" aria-pressed={range === key} onClick={() => setRange(key)}>
+          <button key={key} type="button" className="chip chip--small" aria-pressed={range === key} onClick={() => choose(key)}>
             {label}
           </button>
         ))}
+        <button type="button" className="chip chip--small" aria-pressed={range === 'custom'} aria-expanded={picking} onClick={() => setPicking((open) => !open)}>
+          <Icon name="calendar" size={18} />
+          {range === 'custom' ? `${formatDate(from)} – ${formatDate(to)}` : 'Chọn ngày'}
+        </button>
       </div>
+
+      {picking && <RangeCalendar value={[from, to]} onPick={pickRange} />}
 
       <ApiState loading={loading} error={error} onRetry={reload} />
       {!loading && data && (

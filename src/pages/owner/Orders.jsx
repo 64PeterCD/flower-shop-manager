@@ -6,8 +6,9 @@ import Icon from '../../components/Icon.jsx'
 import useApi from '../../hooks/useApi.js'
 import useNow from '../../hooks/useNow.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
-import { addDaysIso, formatDate, friendlyDate, todayIso } from '../../utils/format.js'
+import { formatDate, friendlyDate, todayIso } from '../../utils/format.js'
 import { buildQueue, queueKey, sortByDue } from '../../utils/orderQueue.js'
+import DayFilter from './DayFilter.jsx'
 import OrderCard from './OrderCard.jsx'
 
 const TABS = [
@@ -15,13 +16,6 @@ const TABS = [
   { key: 'ready', label: 'Chờ giao / lấy', statuses: ['Ready'] },
   { key: 'done', label: 'Xong', statuses: ['Completed'] },
   { key: 'cancelled', label: 'Đã hủy', statuses: ['Cancelled'] },
-]
-
-const DAY_FILTERS = [
-  { key: 'all', label: 'Mọi ngày', match: () => true },
-  { key: 'today', label: 'Hôm nay (cả đơn trễ)', match: (order, today) => order.deliveryDate <= today },
-  { key: 'tomorrow', label: 'Ngày mai', match: (order, today) => order.deliveryDate === addDaysIso(today, 1) },
-  { key: 'later', label: 'Từ ngày kia', match: (order, today) => order.deliveryDate > addDaysIso(today, 1) },
 ]
 
 const TYPE_FILTERS = [
@@ -54,7 +48,7 @@ export default function Orders() {
   usePageTitle('Đơn hàng', newCount > 0 ? `(${newCount})` : '')
   const now = useNow(15_000)
   const [tab, setTab] = useState('todo')
-  const [day, setDay] = useState('all')
+  const [day, setDay] = useState(null) // null = mọi ngày
   const [type, setType] = useState('all')
   const [unpaidOnly, setUnpaidOnly] = useState(false)
   const [query, setQuery] = useState('')
@@ -71,15 +65,19 @@ export default function Orders() {
   const today = todayIso()
   const all = data ?? []
   const current = TABS.find((item) => item.key === tab)
-  const dayFilter = DAY_FILTERS.find((item) => item.key === day)
   const typeFilter = TYPE_FILTERS.find((item) => item.key === type)
   const words = plain(query.trim())
-  const filtering = day !== 'all' || type !== 'all' || unpaidOnly || words !== ''
+  const filtering = day !== null || type !== 'all' || unpaidOnly || words !== ''
+
+  // Đơn đang chờ làm / giao: "Hôm nay" gồm cả đơn trễ từ hôm trước.
+  const past = tab === 'done' || tab === 'cancelled'
+  const onDay = (order, iso) => (!past && iso === today ? order.deliveryDate <= today : order.deliveryDate === iso)
+  const countOn = (iso) => all.filter((order) => current.statuses.includes(order.status) && onDay(order, iso)).length
 
   const orders = all.filter(
     (order) =>
       current.statuses.includes(order.status) &&
-      dayFilter.match(order, today) &&
+      (day === null || onDay(order, day)) &&
       typeFilter.match(order) &&
       (!unpaidOnly || !order.isPaid) &&
       (!words || searchText(order).includes(words)),
@@ -113,7 +111,7 @@ export default function Orders() {
   }
 
   function clearFilters() {
-    setDay('all')
+    setDay(null)
     setType('all')
     setUnpaidOnly(false)
     setQuery('')
@@ -150,14 +148,8 @@ export default function Orders() {
           <Icon name="search" size={20} />
           <input type="search" aria-label="Tìm đơn" placeholder="Tìm tên, số điện thoại, mã đơn, tên hoa..." value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
+        <DayFilter value={day} onChange={setDay} countOn={countOn} past={past} />
         <div className="order-filters__row">
-          <select aria-label="Ngày nhận" className={day !== 'all' ? 'is-on' : ''} value={day} onChange={(event) => setDay(event.target.value)}>
-            {DAY_FILTERS.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.label}
-              </option>
-            ))}
-          </select>
           <select aria-label="Cách nhận" className={type !== 'all' ? 'is-on' : ''} value={type} onChange={(event) => setType(event.target.value)}>
             {TYPE_FILTERS.map((item) => (
               <option key={item.key} value={item.key}>

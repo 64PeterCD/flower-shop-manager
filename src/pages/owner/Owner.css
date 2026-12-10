@@ -337,6 +337,165 @@
   background: var(--leaf-50);
 }
 
+/* Chọn ngày nhận: dải ngày vuốt ngang + lịch tháng */
+.day-filter {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.day-filter__bar {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.day-strip {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 6px 4px 4px 0;
+  scrollbar-width: thin;
+}
+
+.day-strip__item,
+.day-filter__calendar {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-content: center;
+  justify-items: center;
+  min-width: 66px;
+  min-height: 54px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.day-strip__item span {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.day-strip__item small,
+.day-filter__calendar small {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.day-filter__calendar {
+  align-self: end;
+  min-width: 54px;
+  margin-bottom: 4px;
+}
+
+.day-strip__item[aria-pressed='true'],
+.calendar__day[aria-pressed='true'],
+.day-filter__calendar[aria-expanded='true'] {
+  color: #fff;
+  border-color: var(--leaf-900);
+  background: var(--leaf-900);
+}
+
+.day-strip__item b,
+.calendar__day b {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: #fff;
+  background: #c2255c;
+  font-size: 0.6875rem;
+  line-height: 18px;
+}
+
+.calendar {
+  width: 100%;
+  max-width: 360px;
+  padding: var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.calendar__head button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--leaf-50);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar__weekday {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.calendar__day {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar__day.is-today {
+  border-color: var(--leaf-800);
+  font-weight: 700;
+}
+
+.calendar__day.is-between {
+  border-radius: 6px;
+  background: var(--leaf-50);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.calendar__day:disabled,
+.calendar__head button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.calendar__hint {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+}
+
+.calendar__note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+  opacity: 0.7;
+}
+
 .queue {
   display: grid;
   gap: var(--space-3);
@@ -1478,10 +1637,9 @@ a.change-list__name:hover {
 }
 
 .restock__choices {
-  max-height: 240px;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   list-style: none;
@@ -1547,6 +1705,54 @@ a.change-list__name:hover {
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--space-3);
   align-items: end;
+}
+
+.restock__start {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.0625rem;
+}
+
+.restock__back {
+  justify-self: start;
+  min-height: 40px;
+}
+
+.restock__count {
+  color: var(--leaf-800);
+  white-space: nowrap;
+}
+
+.restock__qty {
+  display: flex;
+  gap: 4px;
+}
+
+.price-input .restock__qty input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.restock__qty button {
+  flex: 0 0 40px;
+  border: 1.5px solid var(--field-border);
+  border-radius: 10px;
+  color: inherit;
+  background: var(--leaf-50);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.restock__qty button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.restock__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
 }
 
 .restock__history-title {

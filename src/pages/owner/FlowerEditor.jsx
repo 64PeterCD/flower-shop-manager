@@ -185,7 +185,7 @@ function EditorForm({ categories, units, product }) {
       if (isNew) await createProduct(body)
       else await updateProduct(product.id, body)
       // Đang lập phiếu nhập thì quay lại phiếu.
-      navigate(new URLSearchParams(window.location.search).get('ve') === 'nhap-hang' ? '/quan-ly/nhap-hang' : '/quan-ly/hoa')
+      navigate(new URLSearchParams(window.location.search).get('ve') === 'nhap-hang' ? '/quan-ly/nhap-hang?moi=1' : '/quan-ly/hoa')
     } catch (failure) {
       setErrors(getFieldErrors(failure))
       setSubmitError(getErrorMessage(failure))
