@@ -1442,6 +1442,22 @@ a.change-list__name:hover {
   background: var(--leaf-50);
 }
 
+.settings-subtitle {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
 .settings-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { assetUrl, getErrorMessage, getFieldErrors } from '../../api/client.js'
 import { uploadImage } from '../../api/products.js'
 import { getShop, updateShop } from '../../api/shop.js'
@@ -18,10 +18,11 @@ import { focusFirstInvalid } from '../../utils/focus.js'
 import { formatPhone } from '../../utils/format.js'
 import { resizeImage } from '../../utils/image.js'
 import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
+import { defaultPolicy } from '../../utils/policy.js'
 import { BANKS } from '../../utils/vietqr.js'
 import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
 
-const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'mapUrl', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount']
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'mapUrl', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount', 'highlights', 'policy']
 
 // Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
 function rememberShop(shop) {
@@ -94,11 +95,20 @@ function ShareLink({ shopName }) {
   )
 }
 
+// Điểm Google: trống, hoặc 1 đến 5 với tối đa một số lẻ (4,8).
+function ratingError(text) {
+  const value = text.trim().replace(',', '.')
+  if (!value) return ''
+  return /^\d(\.\d)?$/.test(value) && Number(value) >= 1 && Number(value) <= 5 ? '' : 'Nhập điểm từ 1 đến 5, vd 4,8.'
+}
+
 function ShopForm({ shop }) {
   const initial = () => ({
     ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, shop[name] ?? ''])),
     acceptingOrders: shop.acceptingOrders,
     deliveryEnabled: shop.deliveryEnabled,
+    googleRating: shop.googleRating == null ? '' : String(shop.googleRating).replace('.', ','),
+    googleReviewCount: shop.googleReviewCount == null ? '' : String(shop.googleReviewCount),
   })
   const [form, setForm] = useState(initial)
   const [saved, setSaved] = useState(initial) // bản đã lưu trên server: công tắc chỉ gửi kèm bản này, không gửi chữ đang gõ dở
@@ -127,6 +137,10 @@ function ShopForm({ shop }) {
       paymentInfo: values.paymentInfo.trim() || null,
       bankBin: values.bankBin || null,
       bankAccount: values.bankAccount.replace(/\s/g, '') || null,
+      highlights: values.highlights.trim() || null,
+      policy: values.policy.trim() || null,
+      googleRating: values.googleRating.trim() ? Number(values.googleRating.trim().replace(',', '.')) : null,
+      googleReviewCount: values.googleReviewCount.trim() ? Number(values.googleReviewCount.replace(/\D/g, '')) : null,
       acceptingOrders: values.acceptingOrders,
       deliveryEnabled: values.deliveryEnabled,
     }
@@ -210,10 +224,12 @@ function ShopForm({ shop }) {
       name: form.name.trim() ? '' : 'Vui lòng nhập tên shop.',
       phone: form.phone.trim() ? validatePhone(form.phone) : '',
       zaloPhone: form.zaloPhone.trim() ? validatePhone(form.zaloPhone, 'số Zalo') : '',
+      googleRating: ratingError(form.googleRating),
+      googleReviewCount: form.googleReviewCount.trim() && !/^\d{1,7}$/.test(form.googleReviewCount.trim()) ? 'Chỉ nhập số, vd 25.' : '',
     })
     setErrors(found)
     if (Object.keys(found).length > 0) {
-      focusFirstInvalid(found, ['name', 'phone', 'zaloPhone'])
+      focusFirstInvalid(found, ['name', 'phone', 'zaloPhone', 'googleRating', 'googleReviewCount'])
       return
     }
     save(form, 'Đã lưu thông tin shop. Khách mở lại bảng giá là thấy.')
@@ -369,6 +385,33 @@ function ShopForm({ shop }) {
         <Field id="deliveryNote" label="Ghi chú giao hàng" error={errors.deliveryNote}>
           <textarea id="deliveryNote" name="deliveryNote" rows={2} maxLength={300} placeholder="vd: Giao trong xã miễn phí, xa hơn 15.000đ" value={form.deliveryNote} onChange={onInput} />
         </Field>
+
+        <h3 className="settings-subtitle">Cam kết, đánh giá và chính sách</h3>
+        <Field id="highlights" label="Cam kết hiện cạnh nút đặt hoa (mỗi dòng một ý, tối đa 4 dòng)" error={errors.highlights} hint="Để trống thì khách thấy: đặt không cần tài khoản, shop gọi xác nhận trước, nhận tại shop hoặc giao tận nơi.">
+          <textarea id="highlights" name="highlights" rows={3} maxLength={300} placeholder={'vd: Tặng thiệp viết tay miễn phí\nGiao trong xã miễn phí'} value={form.highlights} onChange={onInput} />
+        </Field>
+        <div className="form__row">
+          <Field id="googleRating" label="Điểm đánh giá trên Google" error={errors.googleRating} hint="Xem trên Google Maps của shop, vd 4,8. Để trống thì không hiện.">
+            <input id="googleRating" name="googleRating" inputMode="decimal" maxLength={3} placeholder="vd: 4,8" value={form.googleRating} onChange={onInput} />
+          </Field>
+          <Field id="googleReviewCount" label="Số lượt đánh giá" error={errors.googleReviewCount}>
+            <input id="googleReviewCount" name="googleReviewCount" inputMode="numeric" maxLength={7} placeholder="vd: 25" value={form.googleReviewCount} onChange={onInput} />
+          </Field>
+        </div>
+        <Field id="policy" label="Chính sách đặt hoa, đổi hoa, bảo mật" error={errors.policy} hint="Dòng bắt đầu bằng ## là tiêu đề, bằng - là một ý. Để trống thì khách thấy bản mẫu.">
+          <textarea id="policy" name="policy" rows={10} maxLength={6000} value={form.policy} onChange={onInput} />
+        </Field>
+        <p className="settings-links">
+          {!form.policy.trim() && (
+            <button type="button" className="link-button" onClick={() => setForm((current) => ({ ...current, policy: defaultPolicy({ ...shop, ...bodyOf(current) }) }))}>
+              Chép bản mẫu vào ô để sửa
+            </button>
+          )}
+          <Link to="/chinh-sach" target="_blank">
+            Xem trang chính sách khách thấy
+          </Link>
+        </p>
+
         {(form.zaloPhone || form.phone) && normalizePhone(form.zaloPhone || form.phone) && (
           <p className="muted">
             Nút Zalo trên bảng giá sẽ mở{' '}

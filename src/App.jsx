@@ -13,9 +13,11 @@ import ShopSettings from './pages/owner/ShopSettings.jsx'
 import Checkout from './pages/shop/Checkout.jsx'
 import Menu from './pages/shop/Menu.jsx'
 import OrderDone from './pages/shop/OrderDone.jsx'
+import Policy from './pages/shop/Policy.jsx'
+import ProductDetail from './pages/shop/ProductDetail.jsx'
 
 // Bảng định tuyến.
-// Khách: bảng giá (trang chủ) → đặt hoa → đã gửi. Không cần tài khoản.
+// Khách: bảng giá (trang chủ) → trang mẫu → đặt hoa → đã gửi; chính sách. Không cần tài khoản.
 // Chủ shop: /dang-nhap rồi /quan-ly/* (OwnerLayout vẽ khung, <Outlet /> là trang con).
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route index element={<Menu />} />
+        <Route path="mau/:productId" element={<ProductDetail />} />
+        <Route path="chinh-sach" element={<Policy />} />
         <Route path="dat-hoa" element={<Checkout />} />
         <Route path="dat-hoa/xong" element={<OrderDone />} />
         <Route path="dang-nhap" element={<Login />} />

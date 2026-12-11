@@ -438,7 +438,7 @@ export default function Checkout() {
             <Field id="customerName" label={atShop ? 'Tên (không bắt buộc)' : 'Tên'} error={errors.customerName}>
               <input id="customerName" name="customerName" maxLength={100} autoComplete="name" value={form.customerName} onChange={onInput} />
             </Field>
-            <Field id="phone" label={atShop ? 'Số điện thoại (không bắt buộc)' : 'Số điện thoại'} error={errors.phone} hint={atShop ? undefined : 'Shop gọi hoặc nhắn Zalo số này để xác nhận.'}>
+            <Field id="phone" label={atShop ? 'Số điện thoại (không bắt buộc)' : 'Số điện thoại'} error={errors.phone} hint={atShop ? undefined : 'Shop gọi hoặc nhắn Zalo số này để xác nhận, không dùng vào việc khác.'}>
               <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={onInput} />
             </Field>
           </div>
@@ -454,6 +454,12 @@ export default function Checkout() {
           </label>
         </section>
 
+        {!isOwner && (
+          <p className="checkout__policy">
+            Bấm gửi đơn là bạn đồng ý để shop dùng tên, số điện thoại, địa chỉ trên để làm và giao đơn này.{' '}
+            <Link to="/chinh-sach">Xem chính sách đặt hoa, đổi hoa và bảo mật</Link>
+          </p>
+        )}
         <div className="submit-bar">
           {submitError && (
             <p className="field__error" role="alert">

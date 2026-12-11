@@ -1,65 +1,67 @@
+import { Link } from 'react-router'
 import BrandMark from '../../components/BrandMark.jsx'
 import Icon from '../../components/Icon.jsx'
 import { DEFAULT_SHOP_NAME } from '../../hooks/useMenu.js'
 import { telLink, zaloLink } from '../../utils/contact.js'
+import { formatPhone } from '../../utils/format.js'
 
-// Đầu trang của khách: tên shop, câu chào, nút gọi / Zalo, giờ mở cửa, địa chỉ.
-export default function ShopHeader({ shop, children, compact = false, contact = true }) {
+// Đầu trang của khách: dải đỏ (giờ mở cửa, địa chỉ) + logo, tên shop, nút gọi / Zalo.
+// contact: true = luôn hiện nút gọi / Zalo; 'desktop' = chỉ màn hình rộng (điện thoại đã có nút nổi góc dưới); false = ẩn.
+// home: bấm logo về bảng giá (tắt ở chế độ đưa khách xem tại quầy).
+export default function ShopHeader({ shop, children, compact = false, contact = true, home = true }) {
   const zalo = shop?.zaloPhone ?? shop?.phone
+  const brand = (
+    <>
+      <BrandMark size={compact ? 40 : 52} logo={shop?.logoUrl} />
+      <span className="shop-head__name">{shop?.name ?? DEFAULT_SHOP_NAME}</span>
+    </>
+  )
+
   return (
     <header className={`shop-head ${compact ? 'shop-head--compact' : ''}`}>
-      <div className="shop-head__inner">
-        <div className="shop-head__brand">
-          <BrandMark size={compact ? 36 : 52} logo={shop?.logoUrl} />
-          <div>
-            <p className="shop-head__name">{shop?.name ?? DEFAULT_SHOP_NAME}</p>
-            {!compact && shop?.tagline && <p className="shop-head__tagline">{shop.tagline}</p>}
+      {!compact && shop && (shop.openingHours || shop.address) && (
+        <div className="shop-top">
+          <div className="shop-top__inner">
+            {shop.openingHours && (
+              <span>
+                <Icon name="clock" size={15} /> {shop.openingHours}
+              </span>
+            )}
+            {shop.address && (
+              <span className="shop-top__address">
+                <Icon name="pin" size={15} /> {shop.address}
+              </span>
+            )}
           </div>
         </div>
+      )}
+      <div className="shop-head__inner">
+        {home ? (
+          <Link to="/" className="shop-head__brand" aria-label={`${shop?.name ?? DEFAULT_SHOP_NAME}, về bảng giá`}>
+            {brand}
+          </Link>
+        ) : (
+          <div className="shop-head__brand">{brand}</div>
+        )}
         <div className="shop-head__actions">
-          {contact && shop?.phone && (
-            <a href={telLink(shop.phone)} className="shop-head__round" aria-label={`Gọi shop ${shop.phone}`}>
-              <Icon name="phone" size={20} />
-            </a>
-          )}
-          {contact && zalo && (
-            <a href={zaloLink(zalo)} className="shop-head__round shop-head__round--zalo" target="_blank" rel="noreferrer" aria-label="Nhắn Zalo cho shop">
-              <Icon name="chat" size={20} />
-            </a>
+          {contact && (
+            <div className={`shop-head__contact ${contact === 'desktop' ? 'shop-head__contact--desktop' : ''}`}>
+              {shop?.phone && (
+                <a href={telLink(shop.phone)} className="shop-head__call" aria-label={`Gọi shop ${formatPhone(shop.phone)}`}>
+                  <Icon name="phone" size={18} />
+                  <span>{formatPhone(shop.phone)}</span>
+                </a>
+              )}
+              {zalo && (
+                <a href={zaloLink(zalo)} className="shop-head__zalo" target="_blank" rel="noreferrer" aria-label="Nhắn Zalo cho shop">
+                  Zalo
+                </a>
+              )}
+            </div>
           )}
           {children}
         </div>
       </div>
-      {!compact && shop && (shop.openingHours || shop.address || shop.deliveryNote) && (
-        <ul className="shop-head__facts">
-          {shop.openingHours && (
-            <li>
-              <Icon name="clock" size={16} /> {shop.openingHours}
-            </li>
-          )}
-          {shop.address && (
-            <li>
-              <Icon name="pin" size={16} />
-              <span>
-                {shop.address}
-                {shop.mapUrl && (
-                  <>
-                    {' · '}
-                    <a href={shop.mapUrl} className="shop-head__map" target="_blank" rel="noreferrer">
-                      Chỉ đường
-                    </a>
-                  </>
-                )}
-              </span>
-            </li>
-          )}
-          {shop.deliveryEnabled && shop.deliveryNote && (
-            <li>
-              <Icon name="truck" size={16} /> {shop.deliveryNote}
-            </li>
-          )}
-        </ul>
-      )}
     </header>
   )
 }

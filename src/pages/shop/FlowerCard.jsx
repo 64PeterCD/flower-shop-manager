@@ -1,0 +1,66 @@
+import { Link } from 'react-router'
+import Icon from '../../components/Icon.jsx'
+import ProductImage from '../../components/ProductImage.jsx'
+import QuantityStepper from '../../components/QuantityStepper.jsx'
+import { formatPrice } from '../../utils/format.js'
+
+// Một mẫu trên lưới bảng giá: ảnh lớn, tên, các mức giá.
+// Mẫu chỉ có một cách bán thì chọn ngay trên thẻ; nhiều cách bán thì mở trang mẫu để chọn.
+// linkable = false ở chế độ đưa khách xem tại quầy (không rời trang).
+export default function FlowerCard({ product, canOrder, cart, linkable = true }) {
+  const soldOut = product.isSoldOut
+  const single = product.options.length === 1 ? product.options[0] : null
+  const quantity = single ? cart.quantityOf(single.id) : 0
+  const picked = product.options.reduce((sum, option) => sum + cart.quantityOf(option.id), 0)
+  const href = `/mau/${product.id}`
+
+  const top = (
+    <>
+      <div className="fcard__photo">
+        <ProductImage product={product} />
+        {soldOut && <span className="fcard__tag">Tạm hết</span>}
+        {picked > 0 && <span className="fcard__count">Đã chọn {picked}</span>}
+      </div>
+      <h3 className="fcard__name">{product.name}</h3>
+    </>
+  )
+
+  return (
+    <li className={`fcard ${soldOut ? 'fcard--out' : ''}`}>
+      {linkable ? (
+        <Link to={href} className="fcard__link">
+          {top}
+        </Link>
+      ) : (
+        <div className="fcard__link">{top}</div>
+      )}
+
+      <ul className="fcard__prices">
+        {product.options.map((option) => (
+          <li key={option.id}>
+            <span>{option.name}</span>
+            <strong>{formatPrice(option.price)}</strong>
+          </li>
+        ))}
+      </ul>
+
+      {canOrder && !soldOut && (
+        <div className="fcard__action">
+          {single ? (
+            quantity > 0 ? (
+              <QuantityStepper value={quantity} label={`${product.name} (${single.name})`} onChange={(value) => cart.setQuantity(single.id, value)} />
+            ) : (
+              <button type="button" className="btn btn--primary btn--sm btn--block" onClick={() => cart.add(single.id)}>
+                <Icon name="plus" size={18} /> Chọn mẫu này
+              </button>
+            )
+          ) : (
+            <Link to={href} className="btn btn--outline btn--sm btn--block">
+              Chọn cành hoặc bó
+            </Link>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}

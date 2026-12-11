@@ -13,6 +13,7 @@ import Switch from '../../components/Switch.jsx'
 import useApi from '../../hooks/useApi.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { formatPrice, marginPercent } from '../../utils/format.js'
+import { GIFT_OCCASIONS, occasionIcon } from '../../utils/occasions.js'
 import { resizeImage } from '../../utils/image.js'
 import { compactErrors } from '../../utils/validators.js'
 
@@ -81,6 +82,7 @@ function EditorForm({ categories, units, product }) {
           imageUrl: product.imageUrl ?? '',
           isSoldOut: product.isSoldOut,
           isHidden: product.isHidden,
+          occasions: product.occasions ?? [],
           options: product.options.map((option) => ({
             key: `id-${option.id}`,
             id: option.id,
@@ -99,6 +101,7 @@ function EditorForm({ categories, units, product }) {
           imageUrl: '',
           isSoldOut: false,
           isHidden: false,
+          occasions: [],
           options: [newOption('cành'), newOption('bó')],
         },
   )
@@ -109,6 +112,11 @@ function EditorForm({ categories, units, product }) {
 
   const set = (name) => (value) => setForm((current) => ({ ...current, [name]: value }))
   const onInput = (event) => set(event.target.name)(event.target.value)
+  const toggleOccasion = (occasion) =>
+    setForm((current) => ({
+      ...current,
+      occasions: current.occasions.includes(occasion) ? current.occasions.filter((item) => item !== occasion) : [...current.occasions, occasion],
+    }))
   const setOption = (key, name, value) =>
     setForm((current) => ({ ...current, options: current.options.map((option) => (option.key === key ? { ...option, [name]: value } : option)) }))
   const removeOption = (key) => setForm((current) => ({ ...current, options: current.options.filter((option) => option.key !== key) }))
@@ -171,6 +179,7 @@ function EditorForm({ categories, units, product }) {
       imageUrl: form.imageUrl || null,
       isSoldOut: form.isSoldOut,
       isHidden: form.isHidden,
+      occasions: form.occasions,
       options: form.options.map((option) => ({
         id: option.id,
         unit: option.unit,
@@ -342,8 +351,21 @@ function EditorForm({ categories, units, product }) {
           <input id="flowers" name="flowers" maxLength={200} placeholder="vd: hồng đỏ, baby trắng, lá bạc" value={form.flowers} onChange={onInput} />
         </Field>
         <Field id="description" label="Mô tả ngắn cho khách (không bắt buộc)">
-          <textarea id="description" name="description" rows={2} maxLength={500} value={form.description} onChange={onInput} />
+          <textarea id="description" name="description" rows={2} maxLength={500} placeholder="vd: Bó hồng đỏ gói giấy đen, hợp tặng người yêu" value={form.description} onChange={onInput} />
         </Field>
+        <div className="field">
+          <span className="field-label" id="occasion-label">
+            Hợp tặng dịp nào (không bắt buộc)
+          </span>
+          <div className="chips" role="group" aria-labelledby="occasion-label">
+            {GIFT_OCCASIONS.map((occasion) => (
+              <button key={occasion} type="button" className="chip chip--small" aria-pressed={form.occasions.includes(occasion)} onClick={() => toggleOccasion(occasion)}>
+                <Icon name={occasionIcon(occasion)} size={16} /> {occasion}
+              </button>
+            ))}
+          </div>
+          <span className="field__hint">Khách bấm “Sinh nhật”, “Khai trương”... trên bảng giá sẽ thấy mẫu này.</span>
+        </div>
         <Switch id="isSoldOut" checked={form.isSoldOut} onChange={set('isSoldOut')} label="Tạm hết hàng" onText="Khách thấy chữ “Tạm hết”, không đặt được" offText="Đang bán" />
         <Switch id="isHidden" checked={form.isHidden} onChange={set('isHidden')} label="Ẩn khỏi bảng giá" onText="Khách không thấy hoa này" offText="Khách thấy trên bảng giá" />
       </section>
