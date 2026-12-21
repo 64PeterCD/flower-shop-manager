@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as authApi from '../api/auth.js'
 import { AUTH_EXPIRED_EVENT } from '../api/client.js'
 import { AUTH_KEY, clearAuth, loadAuth, saveAuth } from '../utils/authStorage.js'
+import { forgetThisDevice } from '../utils/push.js'
 import { AuthContext } from './AuthContext.js'
 
 // Phiên đăng nhập của chủ shop. Nguồn gốc là localStorage (utils/authStorage.js), state React chỉ là bản sao để giao diện vẽ lại.
@@ -9,7 +10,10 @@ import { AuthContext } from './AuthContext.js'
 export default function AuthProvider({ children }) {
   const [auth, setAuth] = useState(loadAuth)
 
+  // Bấm Đăng xuất: máy này cũng thôi nhận thông báo đơn mới (gửi kèm token trước khi xóa phiên).
   const logout = useCallback(() => {
+    const token = loadAuth()?.token
+    if (token) forgetThisDevice(token)
     clearAuth()
     setAuth(null)
   }, [])

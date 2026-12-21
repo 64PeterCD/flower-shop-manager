@@ -21,8 +21,9 @@ import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
 import { defaultPolicy } from '../../utils/policy.js'
 import { BANKS } from '../../utils/vietqr.js'
 import { compactErrors, normalizePhone, validateNewPassword, validatePhone } from '../../utils/validators.js'
+import { PushSettings } from './PushCard.jsx'
 
-const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'address', 'mapUrl', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount', 'highlights', 'policy']
+const TEXT_FIELDS = ['name', 'tagline', 'phone', 'zaloPhone', 'facebookUrl', 'address', 'mapUrl', 'openingHours', 'deliveryNote', 'logoUrl', 'paymentQrUrl', 'paymentInfo', 'bankBin', 'bankAccount', 'highlights', 'policy']
 
 // Bản bảng giá đã lưu trên máy cũng đổi theo, để tên shop trên tiêu đề / thanh bên cập nhật ngay.
 function rememberShop(shop) {
@@ -46,6 +47,7 @@ export default function ShopSettings() {
         </div>
       </div>
       <ShareLink shopName={data?.name} />
+      <PushSettings />
       <ApiState loading={loading && !data} error={data ? null : error} onRetry={reload} />
       {data && <ShopForm key={data.updatedAt ?? 'shop'} shop={data} />}
       <Account />
@@ -130,6 +132,7 @@ function ShopForm({ shop }) {
       zaloPhone: normalizePhone(values.zaloPhone) ?? (values.zaloPhone.trim() || null),
       address: values.address.trim() || null,
       mapUrl: values.mapUrl.trim() || null,
+      facebookUrl: values.facebookUrl.trim() || null,
       openingHours: values.openingHours.trim() || null,
       deliveryNote: values.deliveryNote.trim() || null,
       logoUrl: values.logoUrl || null,
@@ -373,6 +376,14 @@ function ShopForm({ shop }) {
             <input id="zaloPhone" name="zaloPhone" type="tel" inputMode="tel" maxLength={20} value={form.zaloPhone} onChange={onInput} />
           </Field>
         </div>
+        <Field
+          id="facebookUrl"
+          label="Link Facebook của shop"
+          error={errors.facebookUrl}
+          hint="Mở trang Facebook của shop, chép địa chỉ rồi dán vào đây. Khách sẽ có nút nhắn Messenger cho shop."
+        >
+          <input id="facebookUrl" name="facebookUrl" type="url" inputMode="url" maxLength={300} placeholder="facebook.com/phung.tien.31" value={form.facebookUrl} onChange={onInput} />
+        </Field>
         <Field id="address" label="Địa chỉ" error={errors.address}>
           <input id="address" name="address" maxLength={200} value={form.address} onChange={onInput} />
         </Field>

@@ -1854,3 +1854,81 @@ a.change-list__name:hover {
 .restock__receipt ul {
   margin-top: var(--space-2);
 }
+
+/* ---------- Thông báo đơn mới ---------- */
+.push-reminder {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin-bottom: var(--space-4);
+  padding: 14px 16px;
+  border: 1.5px solid var(--gold-300, #f7d27a);
+  border-radius: var(--radius);
+  background: #fff8e6;
+}
+
+.push-reminder > .icon {
+  flex: none;
+  color: #8a5a00;
+}
+
+.push-reminder__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.push-reminder__body p {
+  margin: 0;
+}
+
+.push-reminder__title {
+  font-weight: 700;
+}
+
+.push-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: 4px;
+}
+
+.push-reminder__ok {
+  margin: 0 0 var(--space-4);
+}
+
+.push-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.push-help {
+  display: block;
+}
+
+.push-devices ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.push-devices li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.push-devices li .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.push-devices small {
+  display: block;
+  color: var(--ink-soft, #5c4a4d);
+}

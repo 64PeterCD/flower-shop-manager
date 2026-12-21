@@ -157,7 +157,7 @@ export default function Checkout() {
         {
           ...body,
           ...placed,
-          shop: { name: shop.name, phone: shop.phone, zaloPhone: shop.zaloPhone, paymentQrUrl: shop.paymentQrUrl, paymentInfo: shop.paymentInfo, bankBin: shop.bankBin, bankAccount: shop.bankAccount },
+          shop: { name: shop.name, phone: shop.phone, zaloPhone: shop.zaloPhone, messengerUrl: shop.messengerUrl, mapUrl: shop.mapUrl, paymentQrUrl: shop.paymentQrUrl, paymentInfo: shop.paymentInfo, bankBin: shop.bankBin, bankAccount: shop.bankAccount },
         },
         sessionStorage,
       )

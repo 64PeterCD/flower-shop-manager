@@ -33,9 +33,9 @@ export async function copyText(text) {
   return ok
 }
 
-// Tin nhắn khách gửi kèm qua Zalo sau khi đặt, để shop đọc là hiểu ngay.
+// Tin nhắn khách gửi qua Zalo / Messenger sau khi đặt: đủ mọi thứ để shop làm hoa mà không cần mở web.
 export function orderMessage(order) {
-  const lines = [`Chào shop, mình vừa gửi đơn ${order.code} trên bảng giá online.`]
+  const lines = [`Chào shop, mình vừa đặt hoa trên web, mã đơn ${order.code}:`]
   for (const item of order.items) {
     lines.push(`- ${item.quantity} × ${item.productName} (${item.optionName})`)
   }
@@ -46,6 +46,9 @@ export function orderMessage(order) {
   if (order.itemsTotal > 0) lines.push(`Tạm tính: ${formatPrice(order.itemsTotal)}`)
   const how = order.fulfillment === 'Delivery' ? `Giao tới ${order.address}` : 'Tới shop lấy'
   lines.push(`Nhận: ${how}, ${whenText(order)}`)
-  lines.push(`Tên: ${order.customerName} - ${order.phone}`)
+  if (order.receiverName || order.receiverPhone) lines.push(`Người nhận: ${[order.receiverName, order.receiverPhone].filter(Boolean).join(' - ')}`)
+  if (order.cardMessage) lines.push(`Lời trên thiệp: ${order.cardMessage}`)
+  if (order.note) lines.push(`Ghi chú: ${order.note}`)
+  lines.push(`Người đặt: ${order.customerName} - ${order.phone}`)
   return lines.join('\n')
 }

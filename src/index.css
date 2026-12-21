@@ -468,6 +468,17 @@ button {
   background: #0052a0;
 }
 
+/* Nút Messenger: dải xanh tím của Messenger, chữ trắng trên 5:1 ở cả hai đầu */
+.btn--messenger {
+  color: #fff;
+  background: linear-gradient(135deg, #0a5ce6, #8a2be2);
+}
+
+.btn--messenger:hover {
+  color: #fff;
+  filter: brightness(1.08);
+}
+
 .link-button {
   padding: 0;
   border: 0;

@@ -55,6 +55,22 @@ export default function ShopFooter({ shop }) {
                 </a>
               </li>
             )}
+            {shop.messengerUrl && (
+              <li>
+                <Icon name="messenger" size={18} />
+                <a href={shop.messengerUrl} target="_blank" rel="noreferrer">
+                  Nhắn Messenger
+                </a>
+                {shop.facebookUrl && (
+                  <>
+                    {' · '}
+                    <a href={shop.facebookUrl} target="_blank" rel="noreferrer">
+                      Facebook
+                    </a>
+                  </>
+                )}
+              </li>
+            )}
             {shop.openingHours && (
               <li>
                 <Icon name="clock" size={18} />

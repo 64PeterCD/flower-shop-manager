@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { useOutletContext, useSearchParams } from 'react-router'
 import { getOrders } from '../../api/orders.js'
 import ApiState from '../../components/ApiState.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -10,6 +10,7 @@ import { formatDate, friendlyDate, todayIso } from '../../utils/format.js'
 import { buildQueue, queueKey, sortByDue } from '../../utils/orderQueue.js'
 import DayFilter from './DayFilter.jsx'
 import OrderCard from './OrderCard.jsx'
+import { PushReminder } from './PushCard.jsx'
 
 const TABS = [
   { key: 'todo', label: 'Cần làm', statuses: ['New', 'Preparing'] },
@@ -51,10 +52,24 @@ export default function Orders() {
   const [day, setDay] = useState(null) // null = mọi ngày
   const [type, setType] = useState('all')
   const [unpaidOnly, setUnpaidOnly] = useState(false)
-  const [query, setQuery] = useState('')
+  const [params] = useSearchParams()
+  const focusCode = params.get('don') // mở từ thông báo đơn mới: /quan-ly?don=HOA-1023
+  const [query, setQuery] = useState(() => focusCode ?? '')
   const [openIds, setOpenIds] = useState(() => new Set())
   // Có đơn mới (số đếm đổi) thì tự tải lại danh sách.
   const { data, loading, error, reload } = useApi(getOrders, [newCount])
+
+  // Bấm thông báo "Đơn mới HOA-1023": chuyển tới đúng mục, tìm sẵn mã đơn và mở đơn đó.
+  const [focused, setFocused] = useState(null)
+  if (focusCode && data && focused !== focusCode) {
+    setFocused(focusCode)
+    setQuery(focusCode)
+    const target = data.find((order) => order.code === focusCode)
+    if (target) {
+      setTab(TABS.find((item) => item.statuses.includes(target.status))?.key ?? 'todo')
+      setOpenIds(new Set([target.id]))
+    }
+  }
 
   // Máy khác (hoặc nhân viên) đổi trạng thái thì một phút sau màn hình này cũng đúng.
   useEffect(() => {
@@ -130,6 +145,8 @@ export default function Orders() {
           <Icon name="refresh" size={18} /> Tải lại
         </button>
       </div>
+
+      <PushReminder />
 
       <div className="order-tabs" role="group" aria-label="Lọc theo trạng thái">
         {TABS.map((item) => {

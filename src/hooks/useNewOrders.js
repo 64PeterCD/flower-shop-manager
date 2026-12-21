@@ -24,5 +24,13 @@ export default function useNewOrders() {
     }
   }, [refresh])
 
+  // Thông báo đơn mới tới (sw.js) trong lúc trang đang mở: cập nhật số ngay, không chờ 15 giây.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined
+    const onMessage = (event) => event.data?.type === 'new-order' && refresh()
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [refresh])
+
   return { count, refresh }
 }

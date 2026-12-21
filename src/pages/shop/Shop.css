@@ -919,7 +919,7 @@ a.rating--dark:hover {
 }
 
 .shop-page--float .shop-foot {
-  padding-bottom: 150px; /* chừa chỗ cho nút gọi / Zalo nổi */
+  padding-bottom: 215px; /* chừa chỗ cho nút gọi / Zalo nổi */
 }
 
 .shop-foot :focus-visible {
@@ -1047,6 +1047,10 @@ a.rating--dark:hover {
 
 .float-contact__call {
   background: var(--red-700);
+}
+
+.float-contact__messenger {
+  background: linear-gradient(135deg, #0a5ce6, #8a2be2);
 }
 
 .float-contact a:hover {
@@ -1404,8 +1408,68 @@ a.rating--dark:hover {
 }
 
 .done__copied {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
   font-size: 0.9375rem;
-  color: var(--leaf-700);
+  font-weight: 600;
+  color: #1f6b3a;
+}
+
+.done__copied--bad {
+  display: block;
+  font-weight: 500;
+  color: #8f2a1d;
+}
+
+/* Bước cuối: nhắn đơn qua Zalo / Messenger */
+.done__send {
+  display: grid;
+  gap: var(--space-3);
+  border: 2px solid var(--red-700);
+}
+
+.done__send h2 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.done__send p {
+  margin: 0;
+}
+
+.done__send-buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.done__hint {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.done__message {
+  text-align: left;
+}
+
+.done__message summary {
+  font-weight: 600;
+  color: var(--red-700);
+  cursor: pointer;
+}
+
+.done__message pre {
+  margin: var(--space-2) 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--red-50);
 }
 
 .done__summary strong {

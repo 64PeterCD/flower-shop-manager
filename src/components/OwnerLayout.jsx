@@ -5,6 +5,7 @@ import useApi from '../hooks/useApi.js'
 import useAuth from '../hooks/useAuth.js'
 import { cachedShopLogo, cachedShopName } from '../hooks/useMenu.js'
 import useNewOrders from '../hooks/useNewOrders.js'
+import { resyncPush } from '../utils/push.js'
 import BrandMark from './BrandMark.jsx'
 import Icon from './Icon.jsx'
 import '../pages/owner/Owner.css'
@@ -27,6 +28,11 @@ export default function OwnerLayout() {
   const { data: shop, reload: reloadShop } = useApi(getShop)
   const shopName = shop?.name ?? cachedShopName()
   const logo = shop ? shop.logoUrl : cachedShopLogo()
+
+  // Máy đã bật thông báo đơn mới: báo lại cho máy chủ mỗi lần mở (máy chủ có thể đã xóa khi đổi mật khẩu).
+  useEffect(() => {
+    resyncPush()
+  }, [])
 
   useEffect(() => {
     window.addEventListener('sachoa:shop', reloadShop)
