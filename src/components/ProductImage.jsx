@@ -1,11 +1,12 @@
-import { assetUrl } from '../api/client.js'
 import Bouquet, { Stem } from './Bouquet.jsx'
+import Photo from './Photo.jsx'
 
 // Ảnh của một loại hoa: ảnh chủ shop chụp nếu có, không thì hình minh họa vẽ bằng SVG
 // (hoa bán lẻ theo cành vẽ một cành, còn lại vẽ cả bó).
-export default function ProductImage({ product, className = '' }) {
+// sizes: chỗ hiện rộng bao nhiêu (để tải bản ảnh vừa đủ); eager: ảnh ở ngay đầu trang.
+export default function ProductImage({ product, className = '', sizes, eager = false, maxWidth }) {
   if (product.imageUrl) {
-    return <img className={`product-photo ${className}`} src={assetUrl(product.imageUrl)} alt="" loading="lazy" decoding="async" />
+    return <Photo className={`product-photo ${className}`} src={product.imageUrl} sizes={sizes} eager={eager} maxWidth={maxWidth} />
   }
   const firstUnit = product.options?.[0]?.unit
   if (firstUnit === 'cành') {

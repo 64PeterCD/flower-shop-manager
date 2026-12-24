@@ -995,6 +995,61 @@
   gap: var(--space-3);
 }
 
+/* Ảnh chụp thêm của một mẫu */
+.editor__extras {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.editor__extras .field__hint {
+  margin: 0;
+}
+
+.extra-photos {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  margin-top: 6px;
+}
+
+.extra-photos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* không cho ô "Thêm ảnh" tự nở rộng hơn cột */
+  justify-items: start;
+  gap: 2px;
+  font-size: 0.875rem;
+}
+
+.extra-photos img,
+.extra-photos__add {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-sm);
+}
+
+.extra-photos img {
+  object-fit: cover;
+  background: var(--rose-100);
+}
+
+.extra-photos__add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 1.5px dashed var(--field-border);
+  font-weight: 600;
+  color: var(--leaf-800);
+  cursor: pointer;
+  background: var(--leaf-50);
+}
+
+.extra-photos__add:hover {
+  border-color: var(--leaf-700);
+  background: var(--leaf-100);
+}
+
 .swatches {
   display: flex;
   flex-wrap: wrap;
@@ -1931,4 +1986,107 @@ a.change-list__name:hover {
 .push-devices small {
   display: block;
   color: var(--ink-soft, #5c4a4d);
+}
+
+/* ---------- Trang chủ của shop: ảnh bìa, lời khách nói, ảnh mẫu đã làm ---------- */
+.cover-edit {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cover-edit__frame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border: 1.5px dashed var(--field-border);
+  border-radius: var(--radius);
+  background: var(--leaf-50);
+}
+
+.cover-edit__frame:has(img) {
+  border-style: solid;
+  border-color: var(--line);
+}
+
+.cover-edit__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-edit__frame span {
+  padding: var(--space-4);
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.review-rows {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.review-row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--leaf-50);
+}
+
+.review-row__head {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.review-row__head > :first-child {
+  grid-column: 1 / -1;
+}
+
+.review-row__photo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.gallery-edit {
+  display: grid;
+  gap: var(--space-4) 12px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+.gallery-edit li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gallery-edit img,
+.gallery-edit__add {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.gallery-edit img {
+  object-fit: cover;
+  background: var(--rose-100);
+}
+
+.gallery-edit .field {
+  width: 100%;
+}
+
+.gallery-edit .field input {
+  min-height: 40px;
+  padding-inline: 10px;
+  font-size: 0.875rem;
 }

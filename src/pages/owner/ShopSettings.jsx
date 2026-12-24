@@ -47,6 +47,17 @@ export default function ShopSettings() {
         </div>
       </div>
       <ShareLink shopName={data?.name} />
+      <section className="panel settings-section" aria-labelledby="home-title">
+        <h2 id="home-title" className="editor__title">
+          <Icon name="camera" size={20} /> Trang chủ
+        </h2>
+        <p className="muted">Đổi ảnh bìa theo mùa, thêm lời khách nói và ảnh các mẫu shop đã làm.</p>
+        <div className="settings-actions">
+          <Link to="/quan-ly/trang-chu" className="btn btn--dark btn--sm">
+            Sửa trang chủ <Icon name="arrow" size={18} />
+          </Link>
+        </div>
+      </section>
       <PushSettings />
       <ApiState loading={loading && !data} error={data ? null : error} onRetry={reload} />
       {data && <ShopForm key={data.updatedAt ?? 'shop'} shop={data} />}

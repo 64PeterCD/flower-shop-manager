@@ -229,6 +229,22 @@ button {
   flex: none;
 }
 
+/* Ảnh chủ shop tải lên (components/Photo.jsx): hiện dần khi tải xong */
+.photo {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.photo[data-ready] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
+}
+
 /* ---------- Nút ---------- */
 .btn {
   display: inline-flex;

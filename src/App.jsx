@@ -6,6 +6,7 @@ import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import FlowerEditor from './pages/owner/FlowerEditor.jsx'
 import Flowers from './pages/owner/Flowers.jsx'
+import HomeShowcase from './pages/owner/HomeShowcase.jsx'
 import Orders from './pages/owner/Orders.jsx'
 import Restock from './pages/owner/Restock.jsx'
 import Sales from './pages/owner/Sales.jsx'
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="doanh-thu" element={<Sales />} />
           <Route path="lich-su" element={<Navigate to="/quan-ly/nhap-hang" replace />} />
           <Route path="shop" element={<ShopSettings />} />
+          <Route path="trang-chu" element={<HomeShowcase />} />
         </Route>
 
         {/* Địa chỉ cũ của bản lab: chuyển sang trang mới để link đã gửi khách không chết */}

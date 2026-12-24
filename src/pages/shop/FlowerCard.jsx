@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import Icon from '../../components/Icon.jsx'
+import PhotoLink from '../../components/PhotoLink.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
 import QuantityStepper from '../../components/QuantityStepper.jsx'
 import { formatPrice } from '../../utils/format.js'
+import { badgeLabel } from '../../utils/occasions.js'
 
-// Một mẫu trên lưới bảng giá: ảnh lớn, tên, các mức giá.
+// Một mẫu trên lưới bảng giá: ảnh lớn, tên, giá (nằm bên trái, không bị nút nổi che), nút chọn.
 // Mẫu chỉ có một cách bán thì chọn ngay trên thẻ; nhiều cách bán thì mở trang mẫu để chọn.
 // linkable = false ở chế độ đưa khách xem tại quầy (không rời trang).
 export default function FlowerCard({ product, canOrder, cart, linkable = true }) {
@@ -17,8 +19,12 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
   const top = (
     <>
       <div className="fcard__photo">
-        <ProductImage product={product} />
-        {soldOut && <span className="fcard__tag">Tạm hết</span>}
+        <ProductImage product={product} sizes="(min-width: 1000px) 260px, (min-width: 720px) 31vw, 46vw" />
+        {soldOut ? (
+          <span className="badge badge--out">Tạm hết</span>
+        ) : (
+          product.badge && <span className={`badge badge--${product.badge}`}>{badgeLabel(product.badge)}</span>
+        )}
         {picked > 0 && <span className="fcard__count">Đã chọn {picked}</span>}
       </div>
       <h3 className="fcard__name">{product.name}</h3>
@@ -28,9 +34,9 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
   return (
     <li className={`fcard ${soldOut ? 'fcard--out' : ''}`}>
       {linkable ? (
-        <Link to={href} className="fcard__link">
+        <PhotoLink to={href} className="fcard__link">
           {top}
-        </Link>
+        </PhotoLink>
       ) : (
         <div className="fcard__link">{top}</div>
       )}
@@ -38,8 +44,8 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
       <ul className="fcard__prices">
         {product.options.map((option) => (
           <li key={option.id}>
-            <span>{option.name}</span>
             <strong>{formatPrice(option.price)}</strong>
+            <span>{option.name}</span>
           </li>
         ))}
       </ul>

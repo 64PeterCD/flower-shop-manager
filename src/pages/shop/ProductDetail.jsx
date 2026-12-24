@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router'
 import ApiState from '../../components/ApiState.jsx'
 import Icon from '../../components/Icon.jsx'
-import ProductImage from '../../components/ProductImage.jsx'
 import useAuth from '../../hooks/useAuth.js'
 import useCart from '../../hooks/useCart.js'
 import useMenu from '../../hooks/useMenu.js'
@@ -9,17 +8,20 @@ import usePageTitle from '../../hooks/usePageTitle.js'
 import { cartLines } from '../../utils/cart.js'
 import { telLink, zaloLink } from '../../utils/contact.js'
 import { formatPrice } from '../../utils/format.js'
-import { findProduct, lowestPrice, occasionIcon } from '../../utils/occasions.js'
+import { badgeLabel, findProduct, lowestPrice, occasionIcon } from '../../utils/occasions.js'
+import BuyBar from './BuyBar.jsx'
 import CartBar from './CartBar.jsx'
 import FloatingContact from './FloatingContact.jsx'
 import FlowerCard from './FlowerCard.jsx'
 import Highlights from './Highlights.jsx'
 import OptionList from './OptionList.jsx'
+import ProductGallery from './ProductGallery.jsx'
 import ShopFooter from './ShopFooter.jsx'
 import ShopHeader from './ShopHeader.jsx'
 import './Shop.css'
 
-// Trang một mẫu hoa (/mau/:id): ảnh lớn, các cách bán, hợp tặng dịp nào, mẫu cùng nhóm.
+// Trang một mẫu hoa (/mau/:id): các ảnh của mẫu (vuốt ngang, bấm để xem lớn), các cách bán, hợp tặng dịp nào, mẫu cùng nhóm.
+// Nút chọn mẫu dính ở đáy màn hình cho tới khi khách chọn; chọn rồi thì thay bằng thanh giỏ hoa.
 // Gửi link trang này qua Zalo / Facebook là khách thấy đúng mẫu.
 export default function ProductDetail() {
   const { productId } = useParams()
@@ -34,6 +36,12 @@ export default function ProductDetail() {
   const { count, total } = cartLines(cart.quantities, menu)
   const cartShown = canOrder && count > 0
   const floating = !isOwner
+  const picked = found ? found.product.options.some((option) => cart.quantityOf(option.id) > 0) : false
+  // Chưa chọn mẫu đang xem (và mẫu còn hàng) thì đáy trang là thanh "Chọn mẫu này", kể cả khi giỏ đã có mẫu khác.
+  const buyShown = canOrder && Boolean(found) && !found.product.isSoldOut && !picked
+  const barShown = buyShown || cartShown
+  // Có thanh ở đáy thì nút Liên hệ thu gọn vào trong thanh, không nổi đè lên nút chọn hoa.
+  const docked = floating ? <FloatingContact shop={shop} docked /> : null
 
   let body
   if (!menu) {
@@ -61,11 +69,10 @@ export default function ProductDetail() {
         </nav>
 
         <div className="detail__grid">
-          <div className={`detail__photo ${product.isSoldOut ? 'detail__photo--out' : ''}`}>
-            <ProductImage product={product} />
-          </div>
+          <ProductGallery key={product.id} product={product} />
 
           <div className="detail__info">
+            {product.badge && !product.isSoldOut && <p className={`badge badge--inline badge--${product.badge}`}>{badgeLabel(product.badge)}</p>}
             <h1 className="detail__name">{product.name}</h1>
             <p className="detail__price">
               {many ? 'Từ ' : ''}
@@ -84,7 +91,9 @@ export default function ProductDetail() {
               </p>
             )}
 
-            <h2 className="detail__subtitle">{many ? 'Chọn cách mua' : 'Giá'}</h2>
+            <h2 className="detail__subtitle" id="cach-mua">
+              {many ? 'Chọn cách mua' : 'Giá'}
+            </h2>
             <OptionList product={product} canOrder={canOrder} cart={cart} className="detail__options" />
 
             {product.occasions?.length > 0 && (
@@ -135,13 +144,24 @@ export default function ProductDetail() {
   }
 
   return (
-    <div className={`shop-page ${cartShown ? 'shop-page--with-cart' : ''} ${floating ? 'shop-page--float' : ''}`}>
+    <div className={`shop-page ${barShown ? 'shop-page--with-cart' : ''} ${floating ? 'shop-page--float' : ''}`}>
       <ShopHeader shop={shop} compact contact={floating ? 'desktop' : false} />
-      <main className="detail">{body}</main>
+      <main className="detail" data-view={found ? `/mau/${found.product.id}` : undefined}>
+        {body}
+      </main>
       <ShopFooter shop={shop} />
-      {/* Thanh giỏ hiện thì nút gọi nằm trong thanh giỏ, không để nút nổi đè lên nút chọn hoa */}
-      {floating && !cartShown && <FloatingContact shop={shop} />}
-      {cartShown && <CartBar count={count} total={total} shop={floating ? shop : null} />}
+      {floating && !barShown && <FloatingContact shop={shop} />}
+      {buyShown ? (
+        <BuyBar
+          product={found.product}
+          cart={cart}
+          cartCount={count}
+          contact={docked}
+          onChoose={() => document.getElementById('cach-mua')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        />
+      ) : (
+        cartShown && <CartBar count={count} total={total} contact={docked} />
+      )}
     </div>
   )
 }

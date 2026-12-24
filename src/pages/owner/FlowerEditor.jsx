@@ -13,9 +13,12 @@ import Switch from '../../components/Switch.jsx'
 import useApi from '../../hooks/useApi.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { formatPrice, marginPercent } from '../../utils/format.js'
-import { GIFT_OCCASIONS, occasionIcon } from '../../utils/occasions.js'
+import { BADGES, GIFT_OCCASIONS, occasionIcon } from '../../utils/occasions.js'
 import { resizeImage } from '../../utils/image.js'
 import { compactErrors } from '../../utils/validators.js'
+
+// Số ảnh chụp thêm tối đa của một mẫu (ShopRules.MaxExtraImages bên API).
+const MAX_EXTRA_IMAGES = 5
 
 // Màu dùng để vẽ hình minh họa khi chưa có ảnh chụp.
 const COLORS = [
@@ -70,6 +73,7 @@ function EditorForm({ categories, units, product }) {
   usePageTitle(isNew ? 'Thêm hoa' : `Sửa ${product.name}`, newCount > 0 ? `(${newCount})` : '')
   const navigate = useNavigate()
   const fileInput = useRef(null)
+  const extraInput = useRef(null)
 
   const [form, setForm] = useState(() =>
     product
@@ -80,6 +84,8 @@ function EditorForm({ categories, units, product }) {
           description: product.description ?? '',
           petalColor: product.petalColor,
           imageUrl: product.imageUrl ?? '',
+          extraImages: product.extraImages ?? [],
+          badge: product.badge ?? '',
           isSoldOut: product.isSoldOut,
           isHidden: product.isHidden,
           occasions: product.occasions ?? [],
@@ -99,6 +105,8 @@ function EditorForm({ categories, units, product }) {
           description: '',
           petalColor: COLORS[1].hex,
           imageUrl: '',
+          extraImages: [],
+          badge: '',
           isSoldOut: false,
           isHidden: false,
           occasions: [],
@@ -142,6 +150,34 @@ function EditorForm({ categories, units, product }) {
     }
   }
 
+  // Ảnh chụp thêm: chọn được nhiều ảnh một lần, tải lần lượt.
+  async function pickExtraPhotos(event) {
+    const files = [...(event.target.files ?? [])].slice(0, MAX_EXTRA_IMAGES - form.extraImages.length)
+    event.target.value = ''
+    if (files.length === 0) return
+    setPhoto({ busy: true, error: '' })
+    try {
+      for (const file of files) {
+        const url = await uploadImage(await resizeImage(file))
+        setForm((current) => ({ ...current, extraImages: [...current.extraImages, url] }))
+      }
+      setPhoto({ busy: false, error: '' })
+    } catch (failure) {
+      setPhoto({ busy: false, error: failure.response || failure.request ? getErrorMessage(failure) : 'Không đọc được ảnh này, thử ảnh khác.' })
+    }
+  }
+
+  // Đưa một ảnh chụp thêm lên làm ảnh chính; ảnh chính cũ xuống hàng ảnh thêm.
+  const makeMain = (url) =>
+    setForm((current) => ({
+      ...current,
+      imageUrl: url,
+      extraImages: [current.imageUrl, ...current.extraImages.filter((item) => item !== url)].filter(Boolean),
+    }))
+  const removeExtra = (url) => setForm((current) => ({ ...current, extraImages: current.extraImages.filter((item) => item !== url) }))
+  // Bỏ ảnh chính: còn ảnh chụp thêm thì ảnh đầu tiên lên thay, hết ảnh thì dùng hình vẽ.
+  const removeMain = () => setForm((current) => ({ ...current, imageUrl: current.extraImages[0] ?? '', extraImages: current.extraImages.slice(1) }))
+
   function validate() {
     const found = {
       name: form.name.trim() ? '' : 'Vui lòng nhập tên hàng.',
@@ -177,6 +213,8 @@ function EditorForm({ categories, units, product }) {
       description: form.description.trim() || null,
       petalColor: form.petalColor,
       imageUrl: form.imageUrl || null,
+      extraImages: form.imageUrl ? form.extraImages : [],
+      badge: form.badge || null,
       isSoldOut: form.isSoldOut,
       isHidden: form.isHidden,
       occasions: form.occasions,
@@ -233,8 +271,8 @@ function EditorForm({ categories, units, product }) {
             <Icon name="camera" size={20} /> {photo.busy ? 'Đang tải ảnh...' : form.imageUrl ? 'Đổi ảnh' : 'Chụp / chọn ảnh'}
           </button>
           {form.imageUrl && (
-            <button type="button" className="link-button link-button--danger" onClick={() => set('imageUrl')('')}>
-              Bỏ ảnh, dùng hình vẽ
+            <button type="button" className="link-button link-button--danger" onClick={removeMain}>
+              {form.extraImages.length > 0 ? 'Bỏ ảnh chính này' : 'Bỏ ảnh, dùng hình vẽ'}
             </button>
           )}
           {photo.error && (
@@ -259,6 +297,36 @@ function EditorForm({ categories, units, product }) {
             </div>
           )}
         </div>
+        {form.imageUrl && (
+          <div className="editor__extras">
+            <span className="field-label" id="extras-label">
+              Ảnh chụp thêm ({form.extraImages.length}/{MAX_EXTRA_IMAGES})
+            </span>
+            <p className="field__hint">Góc khác, cận cảnh, lúc khách nhận. Khách vuốt ngang để xem ở trang mẫu.</p>
+            <ul className="extra-photos" aria-labelledby="extras-label">
+              {form.extraImages.map((url, index) => (
+                <li key={url}>
+                  <img src={assetUrl(url)} alt={`Ảnh chụp thêm ${index + 1}`} />
+                  <button type="button" className="link-button" onClick={() => makeMain(url)}>
+                    Làm ảnh chính
+                  </button>
+                  <button type="button" className="link-button link-button--danger" onClick={() => removeExtra(url)}>
+                    Gỡ
+                  </button>
+                </li>
+              ))}
+              {form.extraImages.length < MAX_EXTRA_IMAGES && (
+                <li>
+                  <input ref={extraInput} type="file" accept="image/*" multiple className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={pickExtraPhotos} />
+                  <button type="button" className="extra-photos__add" disabled={photo.busy} onClick={() => extraInput.current?.click()}>
+                    <Icon name="plus" size={22} />
+                    {photo.busy ? 'Đang tải...' : 'Thêm ảnh'}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className="panel editor__fields">
@@ -365,6 +433,22 @@ function EditorForm({ categories, units, product }) {
             ))}
           </div>
           <span className="field__hint">Khách bấm “Sinh nhật”, “Khai trương”... trên bảng giá sẽ thấy mẫu này.</span>
+        </div>
+        <div className="field">
+          <span className="field-label" id="badge-label">
+            Nhãn trên ảnh
+          </span>
+          <div className="chips" role="group" aria-labelledby="badge-label">
+            <button type="button" className="chip chip--small" aria-pressed={!form.badge} onClick={() => set('badge')('')}>
+              Không gắn
+            </button>
+            {BADGES.map((badge) => (
+              <button key={badge.value} type="button" className="chip chip--small" aria-pressed={form.badge === badge.value} onClick={() => set('badge')(badge.value)}>
+                {badge.label}
+              </button>
+            ))}
+          </div>
+          <span className="field__hint">Mẫu có nhãn được đưa lên dải “Mẫu nổi bật” ở trang chủ.</span>
         </div>
         <Switch id="isSoldOut" checked={form.isSoldOut} onChange={set('isSoldOut')} label="Tạm hết hàng" onText="Khách thấy chữ “Tạm hết”, không đặt được" offText="Đang bán" />
         <Switch id="isHidden" checked={form.isHidden} onChange={set('isHidden')} label="Ẩn khỏi bảng giá" onText="Khách không thấy hoa này" offText="Khách thấy trên bảng giá" />
