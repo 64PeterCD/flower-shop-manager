@@ -324,6 +324,17 @@ button {
   .btn--sm {
     min-height: 44px;
   }
+
+  /* Nút dạng chữ: nới vùng bấm ra quanh chữ cho ngón tay, bố cục giữ nguyên */
+  .link-button {
+    position: relative;
+  }
+
+  .link-button::after {
+    position: absolute;
+    inset: -9px -6px;
+    content: '';
+  }
 }
 
 /* ---------- Ô nhập ---------- */

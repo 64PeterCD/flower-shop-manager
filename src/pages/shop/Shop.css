@@ -283,17 +283,47 @@
   background: var(--wine);
 }
 
+.cover__first {
+  display: flex;
+  flex-direction: column;
+}
+
 .cover__photo {
+  position: relative;
+  flex: 1 0 auto;
+  height: min(62vh, 540px); /* máy cũ chưa hiểu svh */
   height: min(62svh, 540px);
-  min-height: 300px;
+  min-height: 220px;
   overflow: hidden;
 }
 
 .cover__photo .photo {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 30%;
+}
+
+/* Điện thoại cầm dọc: ảnh co giãn theo chiều cao màn hình để tên shop và nút "Xem mẫu" luôn nằm trọn
+   trong màn hình đầu, ngang hàng với nút Liên hệ nổi. 108px = dải giờ mở cửa + thanh tên shop. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .cover__first {
+    min-height: min(calc(100vh - 108px), 780px);
+    min-height: min(calc(100svh - 108px), 780px);
+  }
+
+  /* Khách quay lại đã có giỏ hoa: trừ thêm chỗ của thanh giỏ ở đáy */
+  .shop-page--with-cart .cover__first {
+    min-height: min(calc(100vh - 176px), 780px);
+    min-height: min(calc(100svh - 176px), 780px);
+  }
+
+  .cover__photo {
+    flex: 1 1 220px;
+    height: auto;
+  }
 }
 
 .cover__banner {
@@ -373,7 +403,8 @@
   color: #fff;
 }
 
-@media (min-width: 900px) {
+/* Màn hình rộng, và điện thoại xoay ngang (màn hình thấp): băng tên bên trái, ảnh bên phải */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
   .cover {
     --gutter: max(32px, calc((100vw - 1120px) / 2 + 32px));
     align-content: center;
@@ -382,18 +413,16 @@
     min-height: min(74vh, 620px);
   }
 
+  .cover__first {
+    display: contents;
+  }
+
   /* Ảnh phủ kín cột phải nhưng không tự đẩy ảnh bìa cao lên theo chiều cao ảnh gốc */
   .cover__photo {
-    position: relative;
     grid-column: 2;
     grid-row: 1 / -1;
     height: auto;
     min-height: 0;
-  }
-
-  .cover__photo .photo {
-    position: absolute;
-    inset: 0;
   }
 
   .cover__banner {
@@ -412,6 +441,33 @@
 
   .cover--plain {
     grid-template-columns: minmax(0, 720px);
+  }
+}
+
+/* Điện thoại xoay ngang: chữ gọn lại cho vừa chiều cao thấp */
+@media (max-width: 899px) and (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
+  .cover {
+    --gutter: 24px;
+  }
+
+  .cover__banner {
+    gap: 6px;
+    margin-right: -40px;
+    padding: 16px 48px 18px var(--gutter);
+  }
+
+  .cover__title {
+    font-size: 2rem;
+  }
+
+  .cover__text {
+    font-size: 1.2rem;
+  }
+
+  .cover__facts {
+    gap: 4px;
+    padding: 12px 20px 0 var(--gutter);
+    font-size: 0.875rem;
   }
 }
 
@@ -1203,13 +1259,17 @@ a.rating--dark:hover {
   justify-items: start;
 }
 
-@media (min-width: 820px) {
+/* Máy tính bảng trở lên, và điện thoại xoay ngang: ảnh một bên, tên và giá một bên */
+@media (min-width: 700px), (min-width: 560px) and (orientation: landscape) {
   .detail__grid {
     align-items: start;
-    gap: var(--space-7);
+    gap: clamp(24px, 4vw, var(--space-7));
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
 
+/* Ảnh đứng yên khi cuộn phần chữ, trừ màn hình thấp (ảnh cao hơn màn hình thì để cuộn theo) */
+@media (min-width: 700px) and (min-height: 620px) {
   .gallery {
     position: sticky;
     top: var(--space-4);
@@ -1264,6 +1324,25 @@ a.rating--dark:hover {
 
 .policy .notice {
   margin-bottom: var(--space-4);
+}
+
+/* Máy cảm ứng: nới vùng bấm của các đường dẫn chữ nhỏ ra quanh chữ, bố cục giữ nguyên */
+@media (pointer: coarse) {
+  .shop-foot a,
+  .crumbs a,
+  .cover__facts a,
+  a.rating {
+    position: relative;
+  }
+
+  .shop-foot a::after,
+  .crumbs a::after,
+  .cover__facts a::after,
+  a.rating::after {
+    position: absolute;
+    inset: -9px -6px;
+    content: '';
+  }
 }
 
 /* ---------- Cuối trang ---------- */
@@ -1368,6 +1447,9 @@ a.rating--dark:hover {
     grid-template-columns: 1.1fr 1fr 1fr;
   }
 
+}
+
+@media (min-width: 1400px) {
   .shop-page--float .shop-foot {
     padding-bottom: var(--space-5);
   }
@@ -1479,7 +1561,7 @@ a.rating--dark:hover {
 }
 
 .dial__zalo {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.01em;
 }
@@ -1523,8 +1605,13 @@ a.rating--dark:hover {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   margin: 0;
   color: var(--red-700);
+}
+
+.cart-bar .btn {
+  white-space: nowrap;
 }
 
 .cart-bar__summary span {
@@ -1540,8 +1627,51 @@ a.rating--dark:hover {
 
 .cart-bar__actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Điện thoại: thanh đáy gọn dần theo bề ngang để giá không bị nút che và chữ trên nút không xuống dòng.
+   Trang mẫu đã có sẵn dòng "Gọi shop hoặc nhắn Zalo" nên khi chật thì bỏ nút Liên hệ trong thanh trước. */
+@media (max-width: 480px) {
+  .buy-bar .btn .icon,
+  .cart-bar__actions--full .dial--docked {
+    display: none;
+  }
+
+  .cart-bar .btn {
+    padding-inline: 1.1rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .cart-bar {
+    padding-inline: 10px;
+  }
+
+  .cart-bar__inner {
+    gap: 8px;
+  }
+
+  .cart-bar .btn {
+    padding-inline: 0.9rem;
+  }
+
+  .cart-bar__summary > .icon {
+    display: none;
+  }
+
+  .cart-bar__summary strong {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .buy-bar .dial--docked,
+  .buy-bar__more {
+    display: none; /* nút chỉ còn chữ "Chọn" */
+  }
 }
 
 .cart-bar__call {
@@ -1593,6 +1723,21 @@ a.rating--dark:hover {
 
   .custom-card__art {
     height: 84px;
+  }
+}
+
+/* Điện thoại rất hẹp (hoặc máy để chữ to): bỏ hình trang trí và dấu + để chữ trên nút không xuống dòng */
+@media (max-width: 350px) {
+  .fcard__action .btn .icon {
+    display: none;
+  }
+
+  .custom-card {
+    grid-template-columns: 1fr;
+  }
+
+  .custom-card__art {
+    display: none;
   }
 }
 
@@ -1967,6 +2112,7 @@ a.rating--dark:hover {
 /* Thanh "Chọn mẫu này" ở đáy trang mẫu (dùng chung khung với thanh giỏ hoa) */
 .buy-bar__summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   margin: 0;
   line-height: 1.25;
@@ -1981,8 +2127,11 @@ a.rating--dark:hover {
 }
 
 .buy-bar__summary strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: clamp(1rem, 4.2vw, 1.3rem);
   font-variation-settings: 'SOFT' 100;
   color: var(--red-700);
   font-variant-numeric: tabular-nums;
@@ -2166,8 +2315,12 @@ a.rating--dark:hover {
 
 /* Khung xem ảnh lớn */
 .lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   width: 100vw;
   max-width: none;
+  height: 100vh; /* máy cũ chưa hiểu dvh */
   height: 100dvh;
   max-height: none;
   margin: 0;
@@ -2175,6 +2328,10 @@ a.rating--dark:hover {
   border: 0;
   color: #fff;
   background: #16050a;
+}
+
+.lightbox[open] {
+  display: block;
 }
 
 .lightbox::backdrop {
@@ -2185,6 +2342,7 @@ a.rating--dark:hover {
   display: flex;
   height: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
@@ -2193,6 +2351,7 @@ a.rating--dark:hover {
   position: relative;
   display: grid;
   flex: none;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* hàng có chiều cao rõ ràng thì ảnh mới co vừa màn hình */
   place-items: center;
   width: 100%;
   height: 100%;
@@ -2205,6 +2364,7 @@ a.rating--dark:hover {
 .lightbox__slide .photo {
   width: 100%;
   height: 100%;
+  min-height: 0;
   object-fit: contain;
 }
 

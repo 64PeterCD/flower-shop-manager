@@ -36,7 +36,7 @@ const searchText = (order) =>
 function groupByDay(orders) {
   const groups = []
   for (const order of sortByDue(orders).reverse()) {
-    const last = groups.at(-1)
+    const last = groups[groups.length - 1]
     if (last?.key === order.deliveryDate) last.orders.push({ order })
     else groups.push({ key: order.deliveryDate, title: friendlyDate(order.deliveryDate), hint: formatDate(order.deliveryDate), orders: [{ order }] })
   }

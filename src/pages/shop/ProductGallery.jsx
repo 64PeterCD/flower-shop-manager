@@ -46,7 +46,7 @@ export default function ProductGallery({ product }) {
                 src={src}
                 eager={index === 0}
                 maxWidth={1600}
-                sizes="(min-width: 820px) 50vw, 100vw"
+                sizes="(min-width: 560px) 50vw, 100vw"
                 className={index === 0 ? 'gallery__main' : ''}
               />
             </button>

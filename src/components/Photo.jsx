@@ -13,7 +13,7 @@ export default function Photo({ src, alt = '', sizes = '50vw', eager = false, ma
     <img
       {...rest}
       className={`photo ${className}`}
-      src={photoUrl(src, Math.min(640, widths.at(-1)))}
+      src={photoUrl(src, Math.min(640, widths[widths.length - 1]))}
       srcSet={widths.map((width) => `${photoUrl(src, width)} ${width}w`).join(', ')}
       sizes={sizes}
       alt={alt}

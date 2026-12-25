@@ -13,7 +13,9 @@ export default function Lightbox({ photos, start = 0, label, onClose }) {
     // Không gọi close() khi gỡ khung: close() bắn sự kiện "close" làm khung vừa mở đã tự đóng
     // (React chạy effect hai lần lúc phát triển). Gỡ khỏi trang là trình duyệt tự đóng.
     const node = dialog.current
-    if (!node.open) node.showModal()
+    // Máy cũ chưa có <dialog>.showModal: vẫn mở được, chỉ thiếu việc giữ con trỏ bàn phím trong khung.
+    if (typeof node.showModal !== 'function') node.setAttribute('open', '')
+    else if (!node.open) node.showModal()
     track.current.children[start]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' })
   }, [start])
 

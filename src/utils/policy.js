@@ -42,7 +42,7 @@ export function parsePolicy(text) {
     if (!line) continue
     if (line.startsWith('## ')) blocks.push({ type: 'h', text: line.slice(3).trim() })
     else if (line.startsWith('- ')) {
-      const last = blocks.at(-1)
+      const last = blocks[blocks.length - 1]
       if (last?.type === 'ul') last.items.push(line.slice(2).trim())
       else blocks.push({ type: 'ul', items: [line.slice(2).trim()] })
     } else blocks.push({ type: 'p', text: line })

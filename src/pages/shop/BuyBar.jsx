@@ -19,7 +19,7 @@ export default function BuyBar({ product, cart, cartCount, onChoose, contact = n
             {formatPrice(lowestPrice(product))}
           </strong>
         </p>
-        <div className="cart-bar__actions">
+        <div className={`cart-bar__actions ${cartCount > 0 ? 'cart-bar__actions--full' : ''}`}>
           {contact}
           {cartCount > 0 && (
             <Link to="/dat-hoa" className="cart-bar__call buy-bar__cart" aria-label={`Giỏ hoa có ${cartCount} món, sang trang đặt hoa`}>
@@ -29,11 +29,16 @@ export default function BuyBar({ product, cart, cartCount, onChoose, contact = n
           )}
           {many ? (
             <button type="button" className="btn btn--primary" onClick={onChoose}>
-              Chọn cách mua
+              <span>
+                Chọn<span className="buy-bar__more"> cách mua</span>
+              </span>
             </button>
           ) : (
             <button type="button" className="btn btn--primary" onClick={() => cart.add(product.options[0].id)}>
-              <Icon name="plus" size={18} /> Chọn mẫu này
+              <Icon name="plus" size={18} />
+              <span>
+                Chọn<span className="buy-bar__more"> mẫu này</span>
+              </span>
             </button>
           )}
         </div>

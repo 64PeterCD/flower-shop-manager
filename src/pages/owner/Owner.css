@@ -83,6 +83,12 @@
   color: var(--leaf-700);
 }
 
+@media (pointer: coarse) {
+  .owner-side__link {
+    min-height: 40px;
+  }
+}
+
 .count-badge {
   display: inline-grid;
   place-items: center;

@@ -13,19 +13,22 @@ export default function Cover({ shop, categories, onBrowse }) {
 
   return (
     <section className={`cover ${photo ? '' : 'cover--plain'}`} aria-labelledby="cover-title">
-      {photo && (
-        <div className="cover__photo">
-          <Photo src={photo} eager maxWidth={1600} sizes="(min-width: 900px) 58vw, 100vw" />
+      {/* Ảnh và băng tên là một khối: trên điện thoại khối này vừa khít màn hình đầu */}
+      <div className="cover__first">
+        {photo && (
+          <div className="cover__photo">
+            <Photo src={photo} eager maxWidth={1600} sizes="(min-width: 900px) 58vw, 100vw" />
+          </div>
+        )}
+        <div className="cover__banner">
+          <h1 id="cover-title" className="cover__title">
+            {shop.heroTitle ?? shop.name}
+          </h1>
+          {text && <p className="cover__text">{text}</p>}
+          <button type="button" className="btn cover__cta" onClick={() => onBrowse(occasion)}>
+            {occasion ? `Xem hoa ${occasion.toLowerCase()}` : 'Xem mẫu và giá'}
+          </button>
         </div>
-      )}
-      <div className="cover__banner">
-        <h1 id="cover-title" className="cover__title">
-          {shop.heroTitle ?? shop.name}
-        </h1>
-        {text && <p className="cover__text">{text}</p>}
-        <button type="button" className="btn cover__cta" onClick={() => onBrowse(occasion)}>
-          {occasion ? `Xem hoa ${occasion.toLowerCase()}` : 'Xem mẫu và giá'}
-        </button>
       </div>
       <div className="cover__facts">
         <RatingBadge shop={shop} tone="dark" />
