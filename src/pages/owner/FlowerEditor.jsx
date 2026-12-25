@@ -6,6 +6,7 @@ import { createProduct, deleteProduct, getProduct, updateProduct, uploadImage } 
 import { getShop } from '../../api/shop.js'
 import ApiState from '../../components/ApiState.jsx'
 import Field from '../../components/Field.jsx'
+import Emoji from '../../components/Emoji.jsx'
 import Icon from '../../components/Icon.jsx'
 import MoneyInput from '../../components/MoneyInput.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
@@ -13,7 +14,7 @@ import Switch from '../../components/Switch.jsx'
 import useApi from '../../hooks/useApi.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { formatPrice, marginPercent } from '../../utils/format.js'
-import { BADGES, GIFT_OCCASIONS, occasionIcon } from '../../utils/occasions.js'
+import { BADGES, GIFT_OCCASIONS, occasionEmoji } from '../../utils/occasions.js'
 import { resizeImage } from '../../utils/image.js'
 import { compactErrors } from '../../utils/validators.js'
 
@@ -36,7 +37,7 @@ const COLORS = [
 const MAX_OPTIONS = 10
 
 let nextKey = 1
-const newOption = (unit) => ({ key: `moi-${nextKey++}`, id: null, unit, label: '', price: '', costPrice: '' })
+const newOption = (unit) => ({ key: `moi-${nextKey++}`, id: null, unit, label: '', price: '', costPrice: '', originalPrice: '' })
 
 // Thêm / sửa một loại hoa: ảnh, tên, nhóm, các cách bán (cành, bó 10 cành, giỏ...) mỗi cách một giá.
 export default function FlowerEditor() {
@@ -96,6 +97,7 @@ function EditorForm({ categories, units, product }) {
             label: option.label ?? '',
             price: String(option.price),
             costPrice: option.costPrice == null ? '' : String(option.costPrice),
+            originalPrice: option.originalPrice == null ? '' : String(option.originalPrice),
           })),
         }
       : {
@@ -191,6 +193,7 @@ function EditorForm({ categories, units, product }) {
       seen.add(name)
       const price = Number(option.price)
       found[`options[${index}].price`] = !option.price ? 'Nhập giá bán.' : price < 500 ? 'Giá bán tối thiểu 500đ.' : ''
+      found[`options[${index}].originalPrice`] = option.originalPrice && Number(option.originalPrice) <= price ? 'Giá cũ phải cao hơn giá bán. Không giảm giá thì để trống.' : ''
     })
     return compactErrors(found)
   }
@@ -224,6 +227,7 @@ function EditorForm({ categories, units, product }) {
         label: option.label.trim() || null,
         price: Number(option.price),
         costPrice: option.costPrice === '' ? null : Number(option.costPrice),
+        originalPrice: option.originalPrice === '' ? null : Number(option.originalPrice),
       })),
     }
 
@@ -352,7 +356,10 @@ function EditorForm({ categories, units, product }) {
         <h2 id="options-title" className="editor__title">
           Cách bán và giá
         </h2>
-        <p className="muted editor__hint">Một loại hoa bán được nhiều kiểu: lẻ từng cành, bó 10 cành, bó 20 cành... Mỗi kiểu một giá. Giá nhập chỉ chủ shop thấy.</p>
+        <p className="muted editor__hint">
+          Một loại hoa bán được nhiều kiểu: lẻ từng cành, bó 10 cành, bó 20 cành... Mỗi kiểu một giá. Giá nhập chỉ chủ shop thấy. Đang giảm giá thì ghi
+          giá cũ, khách sẽ thấy giá cũ gạch ngang cạnh giá bán.
+        </p>
         {errors.options && (
           <p className="field__error" role="alert">
             {errors.options}
@@ -397,6 +404,9 @@ function EditorForm({ categories, units, product }) {
                   <Field id={`${prefix}.costPrice`} label="Giá nhập" error={errors[`${prefix}.costPrice`]}>
                     <MoneyInput id={`${prefix}.costPrice`} value={option.costPrice} onChange={(value) => setOption(option.key, 'costPrice', value)} />
                   </Field>
+                  <Field id={`${prefix}.originalPrice`} label="Giá cũ (nếu đang giảm)" error={errors[`${prefix}.originalPrice`]}>
+                    <MoneyInput id={`${prefix}.originalPrice`} value={option.originalPrice} onChange={(value) => setOption(option.key, 'originalPrice', value)} />
+                  </Field>
                 </div>
                 {margin !== null && option.price && (
                   <p className={`option-row__margin ${margin < 20 ? 'option-row__margin--low' : ''}`}>
@@ -428,7 +438,7 @@ function EditorForm({ categories, units, product }) {
           <div className="chips" role="group" aria-labelledby="occasion-label">
             {GIFT_OCCASIONS.map((occasion) => (
               <button key={occasion} type="button" className="chip chip--small" aria-pressed={form.occasions.includes(occasion)} onClick={() => toggleOccasion(occasion)}>
-                <Icon name={occasionIcon(occasion)} size={16} /> {occasion}
+                <Emoji name={occasionEmoji(occasion)} size={18} /> {occasion}
               </button>
             ))}
           </div>

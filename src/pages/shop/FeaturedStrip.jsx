@@ -1,7 +1,7 @@
 import Photo from '../../components/Photo.jsx'
 import PhotoLink from '../../components/PhotoLink.jsx'
-import { formatPrice } from '../../utils/format.js'
-import { badgeLabel, featuredProducts, hasManyPrices, lowestPrice } from '../../utils/occasions.js'
+import { badgeLabel, cheapestOption, featuredProducts, hasManyPrices } from '../../utils/occasions.js'
+import PriceTag from './PriceTag.jsx'
 
 // Dải mẫu nổi bật kéo ngang: các mẫu chủ shop gắn nhãn "Bán chạy" / "Mới".
 // Bảng giá ít mẫu (dải này gần như lặp lại cả bảng) thì không hiện.
@@ -25,8 +25,7 @@ export default function FeaturedStrip({ categories }) {
               </span>
               <span className="strip-card__name">{product.name}</span>
               <span className="strip-card__price">
-                {hasManyPrices(product) ? 'Từ ' : ''}
-                {formatPrice(lowestPrice(product))}
+                <PriceTag option={cheapestOption(product)} prefix={hasManyPrices(product) ? 'Từ ' : ''} />
               </span>
             </PhotoLink>
           </li>

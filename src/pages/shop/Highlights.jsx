@@ -1,15 +1,24 @@
-import Icon from '../../components/Icon.jsx'
+import Emoji from '../../components/Emoji.jsx'
 import { shopHighlights } from '../../utils/policy.js'
 
-// Biểu tượng theo nội dung từng dòng cam kết.
-function iconFor(text) {
+// Icon màu theo nội dung từng dòng cam kết (chủ shop tự viết nên phải đoán theo chữ). Dòng nào khớp trước thì lấy.
+const RULES = [
+  [/giao|ship|tận nơi/, 'motor-scooter'],
+  [/thiệp|lời chúc/, 'love-letter'],
+  [/quà|tặng kèm/, 'wrapped-gift'],
+  [/ảnh|chụp/, 'camera-with-flash'],
+  [/gọi|zalo|xác nhận|tư vấn/, 'telephone-receiver'],
+  [/tài khoản|online|đặt trước/, 'mobile-phone'],
+  [/giá|tiền|thanh toán|cọc/, 'label'],
+  [/đổi|hoàn|bảo đảm|cam kết/, 'shield'],
+  [/nhanh|giờ|phút|đúng hẹn/, 'alarm-clock'],
+  [/tại shop|tại tiệm|tới lấy|cửa hàng/, 'shopping-bags'],
+  [/tươi|hoa/, 'tulip'],
+]
+
+function emojiFor(text) {
   const lower = text.toLowerCase()
-  if (lower.includes('giao')) return 'truck'
-  if (lower.includes('thiệp') || lower.includes('quà')) return 'gift'
-  if (lower.includes('gọi') || lower.includes('zalo') || lower.includes('xác nhận')) return 'phone'
-  if (lower.includes('tươi') || lower.includes('hoa')) return 'flower'
-  if (lower.includes('tiền') || lower.includes('giá')) return 'shield'
-  return 'check'
+  return RULES.find(([words]) => words.test(lower))?.[1] ?? 'sparkles'
 }
 
 // variant: 'strip' = dải ngang dưới ảnh đầu trang; 'box' = khung nhỏ trong trang mẫu hoa.
@@ -20,7 +29,7 @@ export default function Highlights({ shop, variant = 'strip' }) {
       {items.map((text) => (
         <li key={text}>
           <span className="promise__icon">
-            <Icon name={iconFor(text)} size={variant === 'box' ? 18 : 20} />
+            <Emoji name={emojiFor(text)} size={variant === 'box' ? 22 : 26} />
           </span>
           {text}
         </li>

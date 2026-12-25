@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import ApiState from '../../components/ApiState.jsx'
+import Emoji from '../../components/Emoji.jsx'
 import Icon from '../../components/Icon.jsx'
 import useAuth from '../../hooks/useAuth.js'
 import useCart from '../../hooks/useCart.js'
@@ -7,14 +8,14 @@ import useMenu from '../../hooks/useMenu.js'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { cartLines } from '../../utils/cart.js'
 import { telLink, zaloLink } from '../../utils/contact.js'
-import { formatPrice } from '../../utils/format.js'
-import { badgeLabel, findProduct, lowestPrice, occasionIcon } from '../../utils/occasions.js'
+import { badgeLabel, cheapestOption, findProduct, occasionEmoji } from '../../utils/occasions.js'
 import BuyBar from './BuyBar.jsx'
 import CartBar from './CartBar.jsx'
 import FloatingContact from './FloatingContact.jsx'
 import FlowerCard from './FlowerCard.jsx'
 import Highlights from './Highlights.jsx'
 import OptionList from './OptionList.jsx'
+import PriceTag from './PriceTag.jsx'
 import ProductGallery from './ProductGallery.jsx'
 import ShopFooter from './ShopFooter.jsx'
 import ShopHeader from './ShopHeader.jsx'
@@ -75,8 +76,7 @@ export default function ProductDetail() {
             {product.badge && !product.isSoldOut && <p className={`badge badge--inline badge--${product.badge}`}>{badgeLabel(product.badge)}</p>}
             <h1 className="detail__name">{product.name}</h1>
             <p className="detail__price">
-              {many ? 'Từ ' : ''}
-              {formatPrice(lowestPrice(product))}
+              <PriceTag option={cheapestOption(product)} prefix={many ? 'Từ ' : ''} percent />
             </p>
             {product.isSoldOut && (
               <div className="notice notice--warn" role="status">
@@ -101,7 +101,7 @@ export default function ProductDetail() {
                 <span>Hợp tặng:</span>
                 {product.occasions.map((item) => (
                   <Link key={item} to={`/?dip=${encodeURIComponent(item)}`} className="chip chip--small">
-                    <Icon name={occasionIcon(item)} size={16} /> {item}
+                    <Emoji name={occasionEmoji(item)} size={18} /> {item}
                   </Link>
                 ))}
               </div>

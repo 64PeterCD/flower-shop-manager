@@ -245,6 +245,7 @@
 }
 
 .round-button {
+  flex: none; /* tên khách dài không được ép nút gọi méo đi */
   display: grid;
   place-items: center;
   width: 46px;
@@ -1116,7 +1117,7 @@
 
 .option-row__prices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: var(--space-3);
 }
 
@@ -2095,4 +2096,83 @@ a.change-list__name:hover {
   min-height: 40px;
   padding-inline: 10px;
   font-size: 0.875rem;
+}
+
+/* Giá cũ (đang giảm) trong danh sách hoa */
+.price-list__was {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+/* Chữ băng rôn: in đúng từng chữ nên hiện chữ thẳng, đậm, dễ đọc */
+.order__card-msg--banner {
+  border-left-color: var(--sun-400);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Ảnh hoa làm xong cho khách xem trước khi giao */
+.order__photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order__photo p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.order__photo-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--leaf-50);
+}
+
+.order__photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order__photo-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+/* Link theo dõi đơn để gửi khách */
+.order__track {
+  display: grid;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-50);
+}
+
+.order__track p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.order__track-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.order__track .order__track-copied {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }

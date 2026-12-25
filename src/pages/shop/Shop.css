@@ -202,6 +202,13 @@
   background: var(--red-50);
 }
 
+/* Điện thoại: nút "Đơn của tôi" rút còn "Đơn" để tên shop không bị dồn thành nhiều dòng */
+@media (max-width: 480px) {
+  .shop-head__pill-more {
+    display: none;
+  }
+}
+
 @media (min-width: 480px) {
   .shop-head__call span {
     display: inline;
@@ -261,6 +268,37 @@
 .badge--out {
   color: #fff;
   background: var(--ink);
+}
+
+.badge--sale {
+  color: var(--wine);
+  background: var(--gold-300);
+}
+
+/* Giá cũ gạch ngang và mức giảm, đứng cạnh giá bán (PriceTag) */
+.price-was {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-off {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--wine);
+  background: var(--gold-300);
+}
+
+.strip-card__price .price-was {
+  margin-left: 6px;
 }
 
 /* Tiêu đề các phần của trang chủ */
@@ -529,6 +567,17 @@
   object-fit: cover;
 }
 
+/* Dịp chưa có ảnh mẫu, và ô "Làm theo ý": hình vẽ màu thay cho ảnh */
+.tile__photo .emoji {
+  width: 58%;
+  height: auto;
+}
+
+.tile__photo--art {
+  background: var(--red-50);
+  animation: none;
+}
+
 .tile:hover {
   color: var(--red-700);
 }
@@ -694,21 +743,22 @@ a.rating--dark:hover {
 .promise__list li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 0.95rem;
   font-weight: 500;
   line-height: 1.35;
 }
 
+/* Đĩa kem viền vàng làm nền cho icon màu */
 .promise__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  color: var(--red-700);
-  background: var(--red-100);
+  background: #fff6de;
+  box-shadow: inset 0 0 0 1.5px var(--gold-300);
 }
 
 .promise--box {
@@ -721,8 +771,8 @@ a.rating--dark:hover {
 }
 
 .promise--box .promise__icon {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
 }
 
 @media (min-width: 720px) {
@@ -804,6 +854,12 @@ a.rating--dark:hover {
 
 .occasions__chips .chip[aria-pressed='true'] .icon {
   color: var(--gold-300);
+}
+
+.menu__found {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
 }
 
 .menu-group {
@@ -958,13 +1014,10 @@ a.rating--dark:hover {
   background: #fff8e6;
 }
 
-.custom-card__art {
-  height: 108px;
-}
-
-.custom-card__art .bouquet {
+.custom-card__art .emoji {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
 .custom-card h2 {
@@ -1011,6 +1064,11 @@ a.rating--dark:hover {
 }
 
 .option__price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 8px;
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
@@ -1206,11 +1264,19 @@ a.rating--dark:hover {
 }
 
 .detail__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
   font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 700;
   font-variation-settings: 'SOFT' 100;
   color: var(--red-700);
+}
+
+.detail__price .price-was {
+  font-size: 1rem;
 }
 
 .detail__desc {
@@ -1717,13 +1783,10 @@ a.rating--dark:hover {
   }
 
   .custom-card {
-    grid-template-columns: 64px 1fr;
+    grid-template-columns: 72px 1fr;
     padding: var(--space-4);
   }
 
-  .custom-card__art {
-    height: 84px;
-  }
 }
 
 /* Điện thoại rất hẹp (hoặc máy để chữ to): bỏ hình trang trí và dấu + để chữ trên nút không xuống dòng */
@@ -1796,6 +1859,71 @@ a.rating--dark:hover {
   margin: -8px 0 0;
   font-size: 0.9375rem;
   color: var(--ink-muted);
+}
+
+/* Câu mẫu cho lời ghi thiệp / chữ băng rôn: chọn dịp rồi bấm một câu để điền */
+.samples {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: -6px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--red-50);
+}
+
+.samples__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.samples__tabs {
+  display: flex;
+  gap: 6px;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.samples__tabs .chip {
+  flex: none;
+}
+
+.samples__list {
+  display: grid;
+  gap: 6px;
+}
+
+.samples__line {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  cursor: pointer;
+}
+
+.samples__line:hover {
+  border-color: var(--red-700);
+}
+
+.samples__line[aria-pressed='true'] {
+  border-color: var(--red-700);
+  font-weight: 600;
+  background: var(--red-100);
+}
+
+.samples__open {
+  margin: -6px 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
 }
 
 .cart-lines li {
@@ -2058,6 +2186,283 @@ a.rating--dark:hover {
 
 .done__summary strong {
   white-space: nowrap;
+}
+
+.done__summary p {
+  overflow-wrap: anywhere;
+}
+
+.done__label {
+  font-weight: 600;
+}
+
+/* Lối vào trang theo dõi đơn */
+.done__track {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.done__track h2 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.done__track p {
+  margin: 0;
+}
+
+.done__track .link-button {
+  justify-self: center;
+}
+
+/* =====================================================================
+   Theo dõi đơn (/don/<mã>)
+   ===================================================================== */
+.track {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--space-5) clamp(16px, 4vw, 32px) var(--space-7);
+}
+
+.track__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.track__head > div {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.track__head .emoji {
+  width: clamp(44px, 13vw, 56px);
+  height: auto;
+}
+
+.track__code {
+  margin: 0;
+  font-weight: 700;
+  color: var(--red-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.track h1 {
+  margin: 0;
+  font-size: var(--step-3);
+  line-height: 1.12;
+  color: var(--red-800);
+  text-wrap: balance;
+}
+
+.track__note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Ảnh hoa shop chụp khi làm xong: thứ khách chờ xem nhất nên đứng ngay dưới tiêu đề */
+.track__photo {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.track__photo button {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  max-height: 70svh;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--red-50);
+  cursor: zoom-in;
+}
+
+.track__photo .photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.track__photo figcaption {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* Bốn bước của đơn, nối nhau bằng một đường dọc */
+.track__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.track__step:not(:last-child)::before {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 2px;
+  height: 100%;
+  background: var(--line);
+  content: '';
+}
+
+.track__step--done:not(:last-child)::before {
+  background: var(--red-700);
+}
+
+.track__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--field-border);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--paper);
+}
+
+.track__step--done .track__dot {
+  border-color: var(--red-700);
+  background: var(--red-700);
+}
+
+.track__step--now .track__dot {
+  border-color: var(--gold-500);
+  background: var(--gold-500);
+  box-shadow: 0 0 0 5px rgb(242 182 50 / 0.28);
+}
+
+.track__label {
+  font-weight: 500;
+}
+
+.track__step--now .track__label {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variation-settings: 'SOFT' 100;
+  color: var(--red-800);
+}
+
+.track__step--todo .track__label {
+  color: var(--ink-soft);
+}
+
+.track__step time {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track__step--now .track__dot {
+    animation: track-now 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes track-now {
+  50% {
+    box-shadow: 0 0 0 9px rgb(242 182 50 / 0.12);
+  }
+}
+
+.track__summary {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.track__summary h2 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.track__items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.track__items strong {
+  white-space: nowrap;
+}
+
+.track__items .track__total {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.track__paid {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+  color: #1f6b3a;
+}
+
+.track__facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.track__facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.track__facts dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.track__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.track__facts .track__quote {
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold-500);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  background: #fffaf3;
+}
+
+.track__hint,
+.track__fresh,
+.track__others {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.track__fresh,
+.track__others {
+  text-align: center;
+}
+
+.track__others a {
+  margin-left: 8px;
+  font-weight: 600;
 }
 
 .pay {

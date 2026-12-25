@@ -3,8 +3,8 @@ import Icon from '../../components/Icon.jsx'
 import PhotoLink from '../../components/PhotoLink.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
 import QuantityStepper from '../../components/QuantityStepper.jsx'
-import { formatPrice } from '../../utils/format.js'
-import { badgeLabel } from '../../utils/occasions.js'
+import { badgeLabel, chooseLabel, onSale, salePercent } from '../../utils/occasions.js'
+import PriceTag from './PriceTag.jsx'
 
 // Một mẫu trên lưới bảng giá: ảnh lớn, tên, giá (nằm bên trái, không bị nút nổi che), nút chọn.
 // Mẫu chỉ có một cách bán thì chọn ngay trên thẻ; nhiều cách bán thì mở trang mẫu để chọn.
@@ -15,6 +15,8 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
   const quantity = single ? cart.quantityOf(single.id) : 0
   const picked = product.options.reduce((sum, option) => sum + cart.quantityOf(option.id), 0)
   const href = `/mau/${product.id}`
+  // Mức giảm lớn nhất trong các cách bán, ghi lên ảnh khi mẫu chưa có nhãn Bán chạy / Mới.
+  const off = Math.max(0, ...product.options.filter(onSale).map(salePercent))
 
   const top = (
     <>
@@ -23,7 +25,8 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
         {soldOut ? (
           <span className="badge badge--out">Tạm hết</span>
         ) : (
-          product.badge && <span className={`badge badge--${product.badge}`}>{badgeLabel(product.badge)}</span>
+          (product.badge && <span className={`badge badge--${product.badge}`}>{badgeLabel(product.badge)}</span>) ||
+          (off > 0 && <span className="badge badge--sale">Giảm {off}%</span>)
         )}
         {picked > 0 && <span className="fcard__count">Đã chọn {picked}</span>}
       </div>
@@ -44,7 +47,7 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
       <ul className="fcard__prices">
         {product.options.map((option) => (
           <li key={option.id}>
-            <strong>{formatPrice(option.price)}</strong>
+            <PriceTag option={option} />
             <span>{option.name}</span>
           </li>
         ))}
@@ -62,7 +65,7 @@ export default function FlowerCard({ product, canOrder, cart, linkable = true })
             )
           ) : (
             <Link to={href} className="btn btn--outline btn--sm btn--block">
-              Chọn cành hoặc bó
+              {chooseLabel(product.options)}
             </Link>
           )}
         </div>

@@ -5,6 +5,7 @@ import { createOrder } from '../../api/orders.js'
 import ApiState from '../../components/ApiState.jsx'
 import DateField from '../../components/DateField.jsx'
 import Field from '../../components/Field.jsx'
+import Emoji from '../../components/Emoji.jsx'
 import Icon from '../../components/Icon.jsx'
 import MoneyInput from '../../components/MoneyInput.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
@@ -17,16 +18,20 @@ import usePageTitle from '../../hooks/usePageTitle.js'
 import { cartLines } from '../../utils/cart.js'
 import { focusFirstInvalid } from '../../utils/focus.js'
 import { addDaysIso, formatDate, formatPrice, friendlyDate, isoFromVn, todayIso } from '../../utils/format.js'
+import { rememberOrder } from '../../utils/myOrders.js'
+import { occasionEmoji } from '../../utils/occasions.js'
 import { ASAP, HOURS, MINUTES, quickTimes, timePassed, timeText } from '../../utils/pickupTime.js'
+import { BANNER_MAX, BANNER_SAMPLES, bannerLikely, CARD_SAMPLES } from '../../utils/samples.js'
 import { readJson, STORAGE_KEYS, writeJson } from '../../utils/storage.js'
 import { compactErrors, normalizePhone, validatePhone } from '../../utils/validators.js'
+import SampleLines from './SampleLines.jsx'
 import ShopHeader from './ShopHeader.jsx'
 import './Shop.css'
 
 const BUDGETS = [200000, 300000, 500000, 1000000]
 const FIELD_ORDER = ['items', 'budget', 'fulfillment', 'address', 'receiverPhone', 'deliveryDate', 'deliverySlot', 'customerName', 'phone']
 
-// Gửi đơn: món đã chọn (hoặc nhờ shop làm theo ý), cách nhận, giờ nhận, người đặt, lời nhắn thiệp.
+// Gửi đơn: món đã chọn (hoặc nhờ shop làm theo ý), cách nhận, giờ nhận, lời ghi thiệp và chữ băng rôn (có câu mẫu), người đặt.
 // Khách đang ở shop thì chỉ cần bấm gửi, trang sau hiện cách trả tiền.
 export default function Checkout() {
   usePageTitle('Đặt hoa')
@@ -57,10 +62,13 @@ export default function Checkout() {
       budget: '',
       colorPreference: '',
       cardMessage: '',
+      bannerText: '',
       note: '',
       remember: !isOwner,
     }
   })
+  // null = tự đoán theo giỏ hoa (có kệ, lẵng, hoa viếng thì mở sẵn); khách bấm thêm / bỏ thì theo khách.
+  const [bannerOpen, setBannerOpen] = useState(null)
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -88,6 +96,9 @@ export default function Checkout() {
   const asap = form.timeMode === 'asap'
   const dateIso = asap || form.dateMode === 'today' ? today : form.dateMode === 'tomorrow' ? tomorrow : isoFromVn(form.dateText)
   const [hour, minute] = form.time ? form.time.split(':') : ['', '']
+  // Dịp đoán được từ lựa chọn của khách, để đưa câu mẫu hợp dịp lên đầu.
+  const likelyOccasions = [...new Set([form.occasion, ...lines.flatMap((line) => line.product.occasions ?? [])].filter(Boolean))]
+  const bannerShown = bannerOpen ?? (Boolean(form.bannerText) || bannerLikely(lines, form.occasion))
 
   function validate() {
     const budget = form.budget ? Number(form.budget) : null
@@ -143,6 +154,7 @@ export default function Checkout() {
       budget: form.budget ? Number(form.budget) : null,
       colorPreference: form.colorPreference.trim() || null,
       cardMessage: form.cardMessage.trim() || null,
+      bannerText: bannerShown ? form.bannerText.trim() || null : null,
       note: form.note.trim() || null,
       items: lines.map((line) => ({ optionId: line.option.id, quantity: line.quantity })),
     }
@@ -152,12 +164,14 @@ export default function Checkout() {
       const placed = await createOrder(body)
       if (!form.remember) writeJson(STORAGE_KEYS.customer, null)
       else if (body.phone) writeJson(STORAGE_KEYS.customer, { name: body.customerName, phone: body.phone, address: form.address.trim() })
+      // Máy của khách (không phải máy shop đặt hộ) thì nhớ đơn để lần sau mở web có lối vào trang theo dõi.
+      if (form.remember && !isOwner && !atShop) rememberOrder(placed)
       writeJson(
         STORAGE_KEYS.lastOrder,
         {
           ...body,
           ...placed,
-          shop: { name: shop.name, phone: shop.phone, zaloPhone: shop.zaloPhone, messengerUrl: shop.messengerUrl, mapUrl: shop.mapUrl, paymentQrUrl: shop.paymentQrUrl, paymentInfo: shop.paymentInfo, bankBin: shop.bankBin, bankAccount: shop.bankAccount },
+          shop: { name: shop.name, logoUrl: shop.logoUrl, phone: shop.phone, zaloPhone: shop.zaloPhone, messengerUrl: shop.messengerUrl, mapUrl: shop.mapUrl, paymentQrUrl: shop.paymentQrUrl, paymentInfo: shop.paymentInfo, bankBin: shop.bankBin, bankAccount: shop.bankAccount },
         },
         sessionStorage,
       )
@@ -258,7 +272,7 @@ export default function Checkout() {
                 <div className="chips" role="group" aria-labelledby="occasion-label">
                   {shop.occasions.map((occasion) => (
                     <button key={occasion} type="button" className="chip chip--small" aria-pressed={form.occasion === occasion} onClick={() => set('occasion')(form.occasion === occasion ? '' : occasion)}>
-                      {occasion}
+                      <Emoji name={occasionEmoji(occasion)} size={18} /> {occasion}
                     </button>
                   ))}
                 </div>
@@ -289,14 +303,14 @@ export default function Checkout() {
             <label className="segmented__option">
               <input type="radio" name="fulfillment" value="AtShop" checked={atShop} onChange={onInput} />
               <strong>
-                <Icon name="flower" size={20} /> Tôi đang ở shop
+                <Emoji name="round-pushpin" size={22} /> Tôi đang ở shop
               </strong>
               <small>Lấy ngay, trả tiền luôn</small>
             </label>
             <label className="segmented__option">
               <input type="radio" name="fulfillment" value="Pickup" checked={form.fulfillment === 'Pickup'} onChange={onInput} />
               <strong>
-                <Icon name="store" size={20} /> Tới shop lấy
+                <Emoji name="shopping-bags" size={22} /> Tới shop lấy
               </strong>
               {shop.address && <small>{shop.address}</small>}
             </label>
@@ -304,7 +318,7 @@ export default function Checkout() {
               <label className="segmented__option">
                 <input type="radio" name="fulfillment" value="Delivery" checked={delivery} onChange={onInput} />
                 <strong>
-                  <Icon name="truck" size={20} /> Giao tận nơi
+                  <Emoji name="motor-scooter" size={22} /> Giao tận nơi
                 </strong>
                 {shop.deliveryNote && <small>{shop.deliveryNote}</small>}
               </label>
@@ -429,10 +443,49 @@ export default function Checkout() {
           )}
         </section>
 
-        {/* 4. Người đặt */}
+        {/* 4. Lời ghi thiệp, chữ băng rôn */}
         <section className="panel step" aria-labelledby="buoc-4">
           <h2 className="step__title" id="buoc-4">
-            <span className="step__number">4</span> Thông tin của bạn
+            <span className="step__number">4</span> Lời nhắn kèm hoa
+          </h2>
+          <p className="step__hint">Không bắt buộc. Shop viết và in đúng như bạn ghi.</p>
+          <Field id="cardMessage" label="Lời ghi trên thiệp">
+            <textarea id="cardMessage" name="cardMessage" rows={2} maxLength={300} value={form.cardMessage} onChange={onInput} />
+          </Field>
+          <SampleLines id="mau-thiep" label="Câu mẫu, bấm để dùng" samples={CARD_SAMPLES} prefer={likelyOccasions} value={form.cardMessage} onPick={set('cardMessage')} collapsed />
+
+          {bannerShown ? (
+            <>
+              <Field
+                id="bannerText"
+                label="Chữ in trên băng rôn"
+                hint={`Dùng cho kệ khai trương, hoa viếng. Ghi cả tên người hoặc đơn vị gửi, ví dụ: Chúc mừng khai trương, Công ty Minh Anh kính tặng. Còn ${BANNER_MAX - form.bannerText.length} ký tự.`}
+              >
+                <textarea id="bannerText" name="bannerText" rows={2} maxLength={BANNER_MAX} value={form.bannerText} onChange={onInput} />
+              </Field>
+              <SampleLines id="mau-bang-ron" label="Câu mẫu, bấm để dùng rồi ghi thêm tên người gửi" samples={BANNER_SAMPLES} prefer={likelyOccasions} value={form.bannerText} onPick={set('bannerText')} />
+              {!form.bannerText && (
+                <p className="samples__open">
+                  <button type="button" className="link-button" onClick={() => setBannerOpen(false)}>
+                    Đơn này không cần băng rôn
+                  </button>
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="samples__open">
+              Đặt kệ khai trương hoặc hoa viếng?{' '}
+              <button type="button" className="link-button" onClick={() => setBannerOpen(true)}>
+                Thêm chữ băng rôn
+              </button>
+            </p>
+          )}
+        </section>
+
+        {/* 5. Người đặt */}
+        <section className="panel step" aria-labelledby="buoc-5">
+          <h2 className="step__title" id="buoc-5">
+            <span className="step__number">5</span> Thông tin của bạn
           </h2>
           <div className="form__row">
             <Field id="customerName" label={atShop ? 'Tên (không bắt buộc)' : 'Tên'} error={errors.customerName}>
@@ -442,9 +495,6 @@ export default function Checkout() {
               <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" value={form.phone} onChange={onInput} />
             </Field>
           </div>
-          <Field id="cardMessage" label="Lời nhắn ghi thiệp (không bắt buộc)">
-            <textarea id="cardMessage" name="cardMessage" rows={2} maxLength={300} value={form.cardMessage} onChange={onInput} />
-          </Field>
           <Field id="note" label="Dặn thêm shop (không bắt buộc)">
             <textarea id="note" name="note" rows={2} maxLength={500} value={form.note} onChange={onInput} />
           </Field>

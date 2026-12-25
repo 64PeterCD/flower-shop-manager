@@ -151,6 +151,7 @@ export default function Flowers() {
                           <span key={option.id} className="price-list__row">
                             <span className="price-list__name">{option.name}</span>
                             <strong>{formatPrice(option.price)}</strong>
+                            {option.originalPrice > option.price && <s className="price-list__was">{formatPrice(option.originalPrice)}</s>}
                             <span className="price-list__cost">
                               {option.costPrice != null ? `nhập ${formatPrice(option.costPrice)}` : 'chưa ghi giá nhập'}
                               {margin !== null && <span className={margin < 20 ? 'price-list__low' : ''}> · lãi {margin}%</span>}

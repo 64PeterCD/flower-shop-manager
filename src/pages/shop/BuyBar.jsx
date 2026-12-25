@@ -4,7 +4,7 @@ import { formatPrice } from '../../utils/format.js'
 import { hasManyPrices, lowestPrice } from '../../utils/occasions.js'
 
 // Thanh đặt dính ở đáy trang mẫu khi khách chưa chọn mẫu này: cuộn tới đâu nút chọn cũng nằm sẵn dưới ngón tay.
-// Mẫu có một cách bán: bấm là cho vào giỏ. Nhiều cách bán: cuộn tới chỗ chọn cành / bó.
+// Mẫu có một cách bán: bấm là cho vào giỏ. Nhiều cách bán: cuộn tới chỗ chọn cách mua.
 // cartCount > 0: giỏ đang có mẫu khác, thêm lối tắt sang trang đặt hoa. contact: nút Liên hệ thu gọn.
 export default function BuyBar({ product, cart, cartCount, onChoose, contact = null }) {
   const many = hasManyPrices(product)

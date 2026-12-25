@@ -1,6 +1,6 @@
 import Icon from '../../components/Icon.jsx'
 import QuantityStepper from '../../components/QuantityStepper.jsx'
-import { formatPrice } from '../../utils/format.js'
+import PriceTag from './PriceTag.jsx'
 
 // Các cách bán của một mẫu (cành, bó 10 cành...) kèm giá và nút chọn số lượng.
 export default function OptionList({ product, canOrder, cart, className = '' }) {
@@ -14,7 +14,9 @@ export default function OptionList({ product, canOrder, cart, className = '' }) 
           <li key={option.id} className={`option ${quantity > 0 ? 'option--picked' : ''}`}>
             <span className="option__name">{option.name}</span>
             <span className="option__leader" aria-hidden="true" />
-            <span className="option__price">{formatPrice(option.price)}</span>
+            <span className="option__price">
+              <PriceTag option={option} percent />
+            </span>
             {canOrder && !soldOut && (
               <span className="option__control">
                 {quantity > 0 ? (

@@ -48,6 +48,7 @@ export function orderMessage(order) {
   lines.push(`Nhận: ${how}, ${whenText(order)}`)
   if (order.receiverName || order.receiverPhone) lines.push(`Người nhận: ${[order.receiverName, order.receiverPhone].filter(Boolean).join(' - ')}`)
   if (order.cardMessage) lines.push(`Lời trên thiệp: ${order.cardMessage}`)
+  if (order.bannerText) lines.push(`Chữ băng rôn: ${order.bannerText}`)
   if (order.note) lines.push(`Ghi chú: ${order.note}`)
   lines.push(`Người đặt: ${order.customerName} - ${order.phone}`)
   return lines.join('\n')

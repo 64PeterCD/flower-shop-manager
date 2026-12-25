@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router'
 import Icon from '../../components/Icon.jsx'
 import usePageTitle from '../../hooks/usePageTitle.js'
 import { copyText, orderMessage, telLink, zaloLink } from '../../utils/contact.js'
+import { trackUrl } from '../../utils/myOrders.js'
 import { formatPhone, formatPrice } from '../../utils/format.js'
 import { whenText } from '../../utils/pickupTime.js'
 import { readJson, STORAGE_KEYS } from '../../utils/storage.js'
@@ -18,6 +19,7 @@ export default function OrderDone() {
   usePageTitle('Đã gửi đơn')
   const [order] = useState(() => readJson(STORAGE_KEYS.lastOrder, null, sessionStorage))
   const [sent, setSent] = useState(null) // { app, copied }
+  const [linkCopied, setLinkCopied] = useState(null)
 
   if (!order) return <Navigate to="/" replace />
 
@@ -95,6 +97,30 @@ export default function OrderDone() {
           </p>
         )}
 
+        {!atShop && order.trackingToken && (
+          <section className="panel done__track" aria-labelledby="track-title">
+            <h2 id="track-title">Theo dõi đơn</h2>
+            <p>Mở trang này lúc nào cũng được để xem shop làm tới đâu và xem ảnh hoa trước khi giao.</p>
+            <Link to={`/don/${order.trackingToken}`} className="btn btn--outline btn--lg">
+              <Icon name="eye" size={20} /> Xem đơn của tôi
+            </Link>
+            <button type="button" className="link-button" onClick={() => copyText(trackUrl(order.trackingToken)).then(setLinkCopied)}>
+              Chép link để mở lại sau
+            </button>
+            {linkCopied !== null && (
+              <p className={`done__copied ${linkCopied ? '' : 'done__copied--bad'}`} role="status">
+                {linkCopied ? (
+                  <>
+                    <Icon name="check" size={18} /> Đã chép link.
+                  </>
+                ) : (
+                  'Máy không cho chép tự động. Bạn mở trang rồi lưu lại trong trình duyệt nhé.'
+                )}
+              </p>
+            )}
+          </section>
+        )}
+
         <div className="panel done__summary">
           <ul>
             {order.items.map((item) => (
@@ -117,6 +143,16 @@ export default function OrderDone() {
             <br />
             {whenText(order)}
           </p>
+          {order.cardMessage && (
+            <p>
+              <span className="done__label">Ghi thiệp:</span> {order.cardMessage}
+            </p>
+          )}
+          {order.bannerText && (
+            <p>
+              <span className="done__label">Băng rôn:</span> {order.bannerText}
+            </p>
+          )}
         </div>
 
         <div className="done__actions">

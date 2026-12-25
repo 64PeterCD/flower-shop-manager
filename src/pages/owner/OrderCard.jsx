@@ -1,11 +1,15 @@
-import { useState } from 'react'
-import { getErrorMessage } from '../../api/client.js'
-import { deleteOrder, updateOrder } from '../../api/orders.js'
+import { useRef, useState } from 'react'
+import { assetUrl, getErrorMessage } from '../../api/client.js'
+import { deleteOrder, setReadyPhoto, updateOrder } from '../../api/orders.js'
+import { uploadImage } from '../../api/products.js'
 import Icon from '../../components/Icon.jsx'
 import MoneyInput from '../../components/MoneyInput.jsx'
 import StatusBadge from '../../components/StatusBadge.jsx'
-import { telLink, zaloLink } from '../../utils/contact.js'
+import { copyText, telLink, zaloLink } from '../../utils/contact.js'
 import { formatDateTime, formatPhone, formatPrice } from '../../utils/format.js'
+import { resizeImage } from '../../utils/image.js'
+import { trackUrl } from '../../utils/myOrders.js'
+import { photoUrl } from '../../utils/photo.js'
 import { ago, timing } from '../../utils/orderQueue.js'
 import { ACTIVE_STATUSES, nextStep, statusLabel, statusTone } from '../../utils/orderStatus.js'
 
@@ -15,8 +19,9 @@ const HOW = {
   Delivery: { icon: 'truck', label: 'Giao tận nơi' },
 }
 
-// Một đơn trong hàng đợi. Mặt thẻ chỉ có thứ cần để làm hoa (giờ, món, khách);
+// Một đơn trong hàng đợi. Mặt thẻ chỉ có thứ cần để làm hoa (giờ, món, khách, chữ băng rôn);
 // địa chỉ, lời thiệp, ghi chú và các nút ít dùng nằm trong "Chi tiết".
+// Đơn đang làm có thêm dòng chụp ảnh hoa làm xong: khách xem ảnh trên trang theo dõi đơn trước khi shop giao.
 export default function OrderCard({ order, position, now, open, onToggle, onChanged }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,6 +30,9 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
   // Số tiền thật thu: null = không đang sửa; paying = đang sửa vì vừa bấm "Đã nhận tiền".
   const [amount, setAmount] = useState(null)
   const [paying, setPaying] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(null)
+  const photoInput = useRef(null)
   const expected = order.finalAmount ?? order.itemsTotal + (order.budget ?? 0)
 
   const delivery = order.fulfillment === 'Delivery'
@@ -36,6 +44,10 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
   const custom = [order.occasion, order.budget && `khoảng ${formatPrice(order.budget)}`, order.colorPreference].filter(Boolean).join(' · ')
   const flags = [order.cardMessage && 'có ghi thiệp', order.note && 'khách có dặn', order.shopNote && 'shop có ghi chú'].filter(Boolean)
   const detailsId = `don-${order.id}`
+  // Khách đứng ở quầy thì thấy hoa tận mắt; đơn mới chưa nhận làm thì chưa có gì để chụp.
+  const photoRow = !atShop && (order.readyPhotoUrl || ['Preparing', 'Ready', 'Completed'].includes(order.status))
+  const trackLink = trackUrl(order.trackingToken)
+  const trackMessage = `Shop gửi bạn link xem đơn ${order.code}, có ảnh hoa khi làm xong: ${trackLink}`
 
   async function save(changes) {
     setBusy(true)
@@ -57,6 +69,36 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
       setError(getErrorMessage(failure))
       setBusy(false)
     }
+  }
+
+  // Chụp / chọn ảnh hoa làm xong: thu nhỏ, tải lên rồi gắn vào đơn. Khách thấy ngay trên trang theo dõi.
+  async function pickPhoto(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    setError('')
+    try {
+      const url = await uploadImage(await resizeImage(file))
+      await setReadyPhoto(order.id, url)
+      onChanged()
+    } catch (failure) {
+      setError(getErrorMessage(failure))
+    }
+    setPhotoBusy(false)
+  }
+
+  async function removePhoto() {
+    if (!window.confirm('Gỡ ảnh hoa này? Khách sẽ không còn thấy ảnh trên trang theo dõi đơn.')) return
+    setPhotoBusy(true)
+    setError('')
+    try {
+      await setReadyPhoto(order.id, null)
+      onChanged()
+    } catch (failure) {
+      setError(getErrorMessage(failure))
+    }
+    setPhotoBusy(false)
   }
 
   function editAmount(forPayment) {
@@ -138,6 +180,41 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
         </p>
       )}
 
+      {order.bannerText && (
+        <blockquote className="order__card-msg order__card-msg--banner">
+          <span>Chữ băng rôn</span>
+          {order.bannerText}
+        </blockquote>
+      )}
+
+      {photoRow && (
+        <div className="order__photo">
+          <input ref={photoInput} type="file" accept="image/*" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={pickPhoto} />
+          {order.readyPhotoUrl ? (
+            <>
+              <a href={assetUrl(order.readyPhotoUrl)} target="_blank" rel="noreferrer" className="order__photo-thumb" aria-label="Mở ảnh hoa đã chụp">
+                <img src={photoUrl(order.readyPhotoUrl, 320)} alt="" loading="lazy" />
+              </a>
+              <p>
+                <strong>Đã có ảnh hoa làm xong.</strong> Khách xem được trên trang theo dõi đơn.
+                <span className="order__photo-actions">
+                  <button type="button" className="link-button" disabled={photoBusy} onClick={() => photoInput.current?.click()}>
+                    {photoBusy ? 'Đang tải ảnh...' : 'Đổi ảnh'}
+                  </button>
+                  <button type="button" className="link-button link-button--danger" disabled={photoBusy} onClick={removePhoto}>
+                    Gỡ ảnh
+                  </button>
+                </span>
+              </p>
+            </>
+          ) : (
+            <button type="button" className="btn btn--light btn--sm" disabled={photoBusy} onClick={() => photoInput.current?.click()}>
+              <Icon name="camera" size={18} /> {photoBusy ? 'Đang tải ảnh...' : 'Chụp ảnh hoa làm xong cho khách xem'}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="order__who">
         <div>
           <p className="order__how">
@@ -205,6 +282,31 @@ export default function OrderCard({ order, position, now, open, onToggle, onChan
                 <strong>Shop ghi:</strong> {order.shopNote}
               </p>
             )
+          )}
+          {!atShop && order.status !== 'Cancelled' && (
+            <div className="order__track">
+              <p>
+                <Icon name="link" size={18} /> <strong>Link theo dõi đơn cho khách</strong>
+              </p>
+              <div className="order__track-actions">
+                <button type="button" className="btn btn--light btn--sm" onClick={() => copyText(trackMessage).then(setLinkCopied)}>
+                  <Icon name="copy" size={18} /> Chép tin nhắn có link
+                </button>
+                {order.phone && (
+                  <a href={zaloLink(order.phone)} target="_blank" rel="noreferrer" className="btn btn--light btn--sm" onClick={() => copyText(trackMessage).then(setLinkCopied)}>
+                    <Icon name="chat" size={18} /> Chép rồi mở Zalo khách
+                  </a>
+                )}
+                <a href={trackLink} target="_blank" rel="noreferrer" className="link-button">
+                  Xem trang khách thấy
+                </a>
+              </div>
+              {linkCopied !== null && (
+                <p className="order__track-copied" role="status">
+                  {linkCopied ? 'Đã chép. Mở khung chat với khách, dán vào rồi gửi.' : `Máy không cho chép tự động. Link: ${trackLink}`}
+                </p>
+              )}
+            </div>
           )}
           <div className="order__more">
             {order.status !== 'Cancelled' && (
